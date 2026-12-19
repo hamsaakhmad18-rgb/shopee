@@ -170,6 +170,28 @@ TAMBAHIN BUMBU</textarea>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Foto Cover / Model (Opsional)</label>
                     <input type="file" id="hookImageUpload" accept="image/*" onchange="handleHookImageUpload(event)"
                         class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-700 cursor-pointer">
+                    
+                    <!-- Kontrol Posisi & Zoom Foto Cover -->
+                    <div id="hookImageControls" class="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-700">Atur Posisi & Zoom Foto Cover</span>
+                            <button type="button" onclick="resetHookCrop()" class="text-[10px] font-bold text-[#3B82F6] hover:underline cursor-pointer">Reset</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-[10px] font-semibold text-slate-600">
+                            <label class="block">
+                                Kiri/Kanan
+                                <input type="range" id="hookPosX" min="0" max="100" value="50" oninput="renderAll()" class="w-full accent-black mt-1">
+                            </label>
+                            <label class="block">
+                                Atas/Bawah
+                                <input type="range" id="hookPosY" min="0" max="100" value="50" oninput="renderAll()" class="w-full accent-black mt-1">
+                            </label>
+                            <label class="block">
+                                Zoom (<span id="hookZoomVal">1.0</span>x)
+                                <input type="range" id="hookZoom" min="1" max="2.5" step="0.05" value="1" oninput="renderAll()" class="w-full accent-black mt-1">
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -211,20 +233,20 @@ TAMBAHIN BUMBU</textarea>
                 <div id="productInputsList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
             </section>
 
-            <!-- 4. Slide Terakhir: CTA (Tersimpan Otomatis di Browser) -->
+            <!-- 4. Slide Terakhir: CTA (Template Neo-Brutalism Otomatis) -->
             <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-slate-900 flex items-center gap-2">
                         <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs flex items-center justify-center font-bold">4</span>
-                        Slide Terakhir (CTA Statis)
+                        Slide Terakhir (CTA Otomatis)
                     </h2>
-                    <span id="ctaSavedBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300">✓ Tersimpan Otomatis</span>
+                    <span id="ctaSavedBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300">✓ Template Aktif</span>
                 </div>
-                <p class="text-xs text-slate-500">Upload sekali saja! Gambar CTA akan otomatis tersimpan di browser ini dan selalu dipakai di setiap postingan berikutnya.</p>
+                <p class="text-xs text-slate-500">Desain <b>Cara Pemesanan</b> (1. lihat nomor produk, 2. klik link di bio, 3. ketik no produk) sudah tertanam otomatis & ikut berubah sesuai warna tema! Upload di bawah hanya jika ingin menimpa dengan gambar custom.</p>
                 <div class="flex items-center gap-2">
                     <input type="file" id="ctaImageUpload" accept="image/*" onchange="handleCtaImageUpload(event)"
                         class="flex-1 text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer">
-                    <button type="button" id="btnRemoveCta" onclick="removeSavedCta()" class="hidden text-xs font-semibold text-red-500 hover:text-red-700 px-2 py-1 cursor-pointer">Hapus</button>
+                    <button type="button" id="btnRemoveCta" onclick="removeSavedCta()" class="hidden text-xs font-semibold text-red-500 hover:text-red-700 px-2 py-1 cursor-pointer">Pakai Template</button>
                 </div>
             </section>
 
@@ -342,18 +364,10 @@ TAMBAHIN BUMBU</textarea>
             renderAll();
         }
 
-        function setLayoutMode(mode) {
-            layoutMode = mode;
-            const b1 = document.getElementById('btnLayout1');
-            const b2 = document.getElementById('btnLayout2');
-            if (mode === 2) {
-                b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
-                b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
-            } else {
-                b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
-                b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
-            }
-            saveAppState();
+        function resetHookCrop() {
+            document.getElementById('hookPosX').value = 50;
+            document.getElementById('hookPosY').value = 50;
+            document.getElementById('hookZoom').value = 1;
             renderAll();
         }
 
@@ -395,6 +409,9 @@ TAMBAHIN BUMBU</textarea>
                     aiTopicInput: document.getElementById('aiTopicInput')?.value || '',
                     hookAngle: document.getElementById('hookAngle')?.value || 'auto',
                     hookText: document.getElementById('hookText')?.value || '',
+                    hookPosX: document.getElementById('hookPosX')?.value || '50',
+                    hookPosY: document.getElementById('hookPosY')?.value || '50',
+                    hookZoom: document.getElementById('hookZoom')?.value || '1',
                     captionOutput: document.getElementById('captionOutput')?.value || '',
                     products: products.map(p => ({ name: p.name, price: p.price }))
                 };
@@ -416,6 +433,9 @@ TAMBAHIN BUMBU</textarea>
                 if (state.aiTopicInput !== undefined) document.getElementById('aiTopicInput').value = state.aiTopicInput;
                 if (state.hookAngle !== undefined) document.getElementById('hookAngle').value = state.hookAngle;
                 if (state.hookText !== undefined) document.getElementById('hookText').value = state.hookText;
+                if (state.hookPosX !== undefined) document.getElementById('hookPosX').value = state.hookPosX;
+                if (state.hookPosY !== undefined) document.getElementById('hookPosY').value = state.hookPosY;
+                if (state.hookZoom !== undefined) document.getElementById('hookZoom').value = state.hookZoom;
                 if (state.captionOutput !== undefined) document.getElementById('captionOutput').value = state.captionOutput;
                 if (state.layoutMode === 1 || state.layoutMode === 2) {
                     setLayoutMode(state.layoutMode);
@@ -886,22 +906,22 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
             ctx.closePath();
         }
 
-        // Helper Canvas: Draw Image Cover
-        function drawImageCover(ctx, img, x, y, w, h) {
+        // Helper Canvas: Draw Image Cover (Mendukung Posisi X/Y & Zoom)
+        function drawImageCover(ctx, img, x, y, w, h, posXPercent = 50, posYPercent = 50, zoom = 1) {
             const imgRatio = img.width / img.height;
             const boxRatio = w / h;
-            let sw, sh, sx, sy;
+            let sw, sh;
             if (imgRatio > boxRatio) {
-                sh = img.height;
+                sh = img.height / zoom;
                 sw = sh * boxRatio;
-                sx = (img.width - sw) / 2;
-                sy = 0;
             } else {
-                sw = img.width;
+                sw = img.width / zoom;
                 sh = sw / boxRatio;
-                sx = 0;
-                sy = (img.height - sh) / 2;
             }
+            const maxSX = Math.max(0, img.width - sw);
+            const maxSY = Math.max(0, img.height - sh);
+            const sx = maxSX * (posXPercent / 100);
+            const sy = maxSY * (posYPercent / 100);
             ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
         }
 
@@ -1051,10 +1071,16 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
             ctx.fill();
 
             if (hookImageObj) {
+                const posX = parseFloat(document.getElementById('hookPosX')?.value ?? 50);
+                const posY = parseFloat(document.getElementById('hookPosY')?.value ?? 50);
+                const zoom = parseFloat(document.getElementById('hookZoom')?.value ?? 1);
+                const zoomLbl = document.getElementById('hookZoomVal');
+                if (zoomLbl) zoomLbl.textContent = zoom.toFixed(1);
+
                 ctx.save();
                 roundRect(ctx, imgX, imgY, imgW, imgH, 24);
                 ctx.clip();
-                drawImageCover(ctx, hookImageObj, imgX, imgY, imgW, imgH);
+                drawImageCover(ctx, hookImageObj, imgX, imgY, imgW, imgH, posX, posY, zoom);
                 ctx.restore();
             } else {
                 ctx.fillStyle = '#94a3b8';
@@ -1068,8 +1094,9 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
             roundRect(ctx, imgX, imgY, imgW, imgH, 24);
             ctx.stroke();
 
-            // Kotak Teks Hook
-            const boxX = 56, boxW = CANVAS_W - 112, boxH = 260, boxY = 785;
+            // Kotak Teks Hook di bawah foto cover
+            const hookLines = (document.getElementById('hookText').value || 'REKOMENDASI\nTERBAIK').split('\n').map(l => l.trim()).filter(Boolean);
+            const boxX = 56, boxY = 790, boxW = CANVAS_W - 112, boxH = 230;
             ctx.fillStyle = '#111111';
             roundRect(ctx, boxX + 8, boxY + 10, boxW, boxH, 24);
             ctx.fill();
@@ -1081,18 +1108,247 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
             roundRect(ctx, boxX, boxY, boxW, boxH, 24);
             ctx.stroke();
 
-            const hookLines = document.getElementById('hookText').value.toUpperCase().split('\n');
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = '900 54px "Plus Jakarta Sans", "Inter", sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-
-            const lineHeight = 68;
-            const totalTextH = hookLines.length * lineHeight;
-            const startY = boxY + (boxH - totalTextH) / 2 + lineHeight / 2;
-            hookLines.forEach((line, i) => ctx.fillText(line.trim(), CANVAS_W / 2, startY + i * lineHeight));
+            const lineH = hookLines.length >= 3 ? 62 : 76;
+            ctx.font = `900 ${hookLines.length >= 3 ? 52 : 62}px "Plus Jakarta Sans", "Inter", sans-serif`;
+            const startY = boxY + boxH / 2 - ((hookLines.length - 1) * lineH) / 2;
+            hookLines.forEach((line, i) => {
+                ctx.fillText(line.toUpperCase(), CANVAS_W / 2, startY + i * lineH);
+            });
 
             drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, false);
+        }
+
+        // Slide Terakhir: CTA (Template Neo-Brutalism Berdasarkan Desain Referensi)
+        function drawCtaSlide(canvas, themeColor, brandText, currentSlide, totalSlides) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = CANVAS_W;
+            canvas.height = CANVAS_H;
+            const linkNo = document.getElementById('globalLinkNo').value || '1074';
+
+            ctx.fillStyle = '#FAF5EE';
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+            if (ctaImageObj) {
+                drawImageCover(ctx, ctaImageObj, 0, 0, CANVAS_W, CANVAS_H);
+                return;
+            }
+
+            // Judul Besar "Cara pemesanan"
+            ctx.fillStyle = themeColor;
+            ctx.font = '900 108px "Plus Jakarta Sans", "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Cara pemesanan', CANVAS_W / 2, 118);
+
+            // Grid Atas (2 Kartu): 1. lihat nomor produk | 2. klik link di bio
+            const topY = 210, cardH = 440, gap = 28, padX = 48;
+            const leftW = 410, rightW = CANVAS_W - padX * 2 - gap - leftW;
+
+            // --- Kartu 1: Lihat Nomor Produk ---
+            ctx.fillStyle = '#111111';
+            roundRect(ctx, padX + 8, topY + 10, leftW, cardH, 24);
+            ctx.fill();
+            ctx.fillStyle = themeColor;
+            roundRect(ctx, padX, topY, leftW, cardH, 24);
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 4.5;
+            roundRect(ctx, padX, topY, leftW, cardH, 24);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 30px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('1. lihat nomor produk', padX + leftW / 2, topY + 46);
+
+            // Mockup isi Kartu 1 (Kartu produk mini)
+            const m1X = padX + 24, m1Y = topY + 82, m1W = leftW - 48, m1H = cardH - 106;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, m1X, m1Y, m1W, m1H, 16);
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 3;
+            roundRect(ctx, m1X, m1Y, m1W, m1H, 16);
+            ctx.stroke();
+
+            // Contoh 2 mini card produk di dalam mockup
+            for (let r = 0; r < 2; r++) {
+                const ry = m1Y + 16 + r * 158;
+                ctx.fillStyle = '#111111';
+                roundRect(ctx, m1X + 14, ry + 3, 155, 140, 12);
+                ctx.fill();
+                ctx.fillStyle = themeColor;
+                roundRect(ctx, m1X + 12, ry, 155, 140, 12);
+                ctx.fill();
+                ctx.strokeStyle = '#111111';
+                ctx.lineWidth = 2.5;
+                roundRect(ctx, m1X + 12, ry, 155, 140, 12);
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '700 22px "Oswald", sans-serif';
+                ctx.fillText(r === 0 ? 'PRODUK 01' : 'PRODUK 02', m1X + 89, ry + 42);
+                ctx.fillStyle = '#A3E635';
+                roundRect(ctx, m1X + 34, ry + 64, 110, 26, 8);
+                ctx.fill();
+                ctx.fillStyle = '#111111';
+                ctx.font = '800 14px "Inter", sans-serif';
+                ctx.fillText('Rp 39.000', m1X + 89, ry + 78);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '800 16px "Inter", sans-serif';
+                ctx.fillText(`LINK NO. ${linkNo}`, m1X + 89, ry + 114);
+
+                // Placeholder gambar mini
+                ctx.fillStyle = '#F1F5F9';
+                roundRect(ctx, m1X + 180, ry, 168, 140, 12);
+                ctx.fill();
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 2;
+                roundRect(ctx, m1X + 180, ry, 168, 140, 12);
+                ctx.stroke();
+                ctx.fillStyle = '#94A3B8';
+                ctx.font = '700 16px "Inter", sans-serif';
+                ctx.fillText('FOTO', m1X + 264, ry + 72);
+            }
+
+            // Lingkaran merah sorot nomor link di mockup
+            ctx.strokeStyle = '#EF4444';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(m1X + 89, m1Y + 174 + 114, 68, 22, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // --- Kartu 2: Klik Link di Bio ---
+            const c2X = padX + leftW + gap;
+            ctx.fillStyle = '#111111';
+            roundRect(ctx, c2X + 8, topY + 10, rightW, cardH, 24);
+            ctx.fill();
+            ctx.fillStyle = themeColor;
+            roundRect(ctx, c2X, topY, rightW, cardH, 24);
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 4.5;
+            roundRect(ctx, c2X, topY, rightW, cardH, 24);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 30px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('2. klik link di bio', c2X + rightW / 2, topY + 46);
+
+            // Mockup Profil TikTok
+            const m2X = c2X + 24, m2Y = topY + 82, m2W = rightW - 48, m2H = cardH - 106;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, m2X, m2Y, m2W, m2H, 16);
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 3;
+            roundRect(ctx, m2X, m2Y, m2W, m2H, 16);
+            ctx.stroke();
+
+            // Avatar bulat
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.arc(m2X + 68, m2Y + 74, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 18px "Inter", sans-serif';
+            ctx.fillText(brandText.slice(0, 6), m2X + 68, m2Y + 75);
+
+            // Nama profil
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#111111';
+            ctx.font = '800 28px "Inter", sans-serif';
+            ctx.fillText(brandText, m2X + 128, m2Y + 62);
+            ctx.fillStyle = '#64748B';
+            ctx.font = '600 20px "Inter", sans-serif';
+            ctx.fillText(`@${brandText}`, m2X + 128, m2Y + 94);
+
+            // Stats baris
+            ctx.fillStyle = '#111111';
+            ctx.font = '800 22px "Inter", sans-serif';
+            ctx.fillText('249', m2X + 32, m2Y + 150);
+            ctx.fillText('5.9K', m2X + 148, m2Y + 150);
+            ctx.fillText('249K', m2X + 264, m2Y + 150);
+            ctx.fillStyle = '#64748B';
+            ctx.font = '500 16px "Inter", sans-serif';
+            ctx.fillText('Mengikuti', m2X + 32, m2Y + 174);
+            ctx.fillText('Pengikut', m2X + 148, m2Y + 174);
+            ctx.fillText('Suka', m2X + 264, m2Y + 174);
+
+            // Bio & Link
+            ctx.fillStyle = '#111111';
+            ctx.font = '700 19px "Inter", sans-serif';
+            ctx.fillText('"REKOMENDASI outfit & fashion"', m2X + 32, m2Y + 218);
+            ctx.font = '600 18px "Inter", sans-serif';
+            ctx.fillText('⬇ Link toko oren di sini ⬇', m2X + 32, m2Y + 248);
+
+            // Highlight Link Koleksiku
+            ctx.fillStyle = '#A3E635';
+            roundRect(ctx, m2X + 26, m2Y + 268, m2W - 52, 42, 10);
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 2.5;
+            roundRect(ctx, m2X + 26, m2Y + 268, m2W - 52, 42, 10);
+            ctx.stroke();
+            ctx.fillStyle = '#111111';
+            ctx.font = '800 19px "Inter", sans-serif';
+            ctx.fillText(`🔗 mycollection.shop/${brandText}`, m2X + 42, m2Y + 290);
+
+            // --- Kartu 3 (Bawah Lebar): Ketik No Produk ---
+            const c3Y = topY + cardH + 34, c3H = 220, c3W = CANVAS_W - padX * 2;
+            ctx.fillStyle = '#111111';
+            roundRect(ctx, padX + 8, c3Y + 10, c3W, c3H, 24);
+            ctx.fill();
+            ctx.fillStyle = themeColor;
+            roundRect(ctx, padX, c3Y, c3W, c3H, 24);
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 4.5;
+            roundRect(ctx, padX, c3Y, c3W, c3H, 24);
+            ctx.stroke();
+
+            // Mockup Search Bar kiri
+            const sbX = padX + 28, sbY = c3Y + 34, sbW = 540, sbH = 152;
+            ctx.fillStyle = '#334155';
+            roundRect(ctx, sbX, sbY, sbW, sbH, 16);
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 3;
+            roundRect(ctx, sbX, sbY, sbW, sbH, 16);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, sbX + 20, sbY + 26, sbW - 40, 56, 12);
+            ctx.fill();
+            ctx.fillStyle = '#EF4444';
+            ctx.font = '900 32px "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`🔍  ${linkNo}`, sbX + 40, sbY + 55);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '700 20px "Inter", sans-serif';
+            ctx.fillText(`SELAMAT DATANG DI ${brandText.toUpperCase()}`, sbX + 24, sbY + 114);
+            ctx.fillStyle = '#CBD5E1';
+            ctx.font = '500 15px "Inter", sans-serif';
+            ctx.fillText('*Ketik nomor link sesuai barang yang kamu mau', sbX + 24, sbY + 136);
+
+            // Teks Kanan Kartu 3
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.font = '900 40px "Inter", sans-serif';
+            ctx.fillText('3. ketik no produk', sbX + sbW + (c3W - sbW - 28) / 2, c3Y + c3H / 2);
+
+            // Teks Bawah: "comment or DM for more information"
+            ctx.fillStyle = themeColor;
+            ctx.font = '800 34px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('"comment or DM for more information"', CANVAS_W / 2, c3Y + c3H + 62);
+
+            drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, true);
         }
 
         // Slide Produk
@@ -1263,64 +1519,6 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
             }
 
             drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, false);
-        }
-
-        // Slide Terakhir: CTA
-        function drawCtaSlide(canvas, themeColor, brandText, currentSlide, totalSlides) {
-            const ctx = canvas.getContext('2d');
-            canvas.width = CANVAS_W;
-            canvas.height = CANVAS_H;
-
-            ctx.fillStyle = '#FAF5EE';
-            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
-            if (ctaImageObj) {
-                drawImageCover(ctx, ctaImageObj, 0, 0, CANVAS_W, CANVAS_H);
-            } else {
-                ctx.fillStyle = '#111111';
-                roundRect(ctx, 90, 140, CANVAS_W - 180, 780, 28);
-                ctx.fill();
-                ctx.fillStyle = '#FFFFFF';
-                roundRect(ctx, 80, 130, CANVAS_W - 180, 780, 28);
-                ctx.fill();
-                ctx.strokeStyle = '#111111';
-                ctx.lineWidth = 5;
-                roundRect(ctx, 80, 130, CANVAS_W - 180, 780, 28);
-                ctx.stroke();
-
-                ctx.fillStyle = '#111111';
-                ctx.textAlign = 'center';
-                ctx.font = '900 68px "Plus Jakarta Sans", "Inter", sans-serif';
-                ctx.fillText('CARA PEMESANAN', CANVAS_W / 2, 260);
-
-                const steps = [
-                    '1. Lihat Nomor Link Produk',
-                    '2. Klik Link Koleksiku di Bio',
-                    '3. Ketik Nomor Link di Pencarian'
-                ];
-                steps.forEach((step, idx) => {
-                    const sy = 370 + idx * 140;
-                    ctx.fillStyle = '#111111';
-                    roundRect(ctx, 146, sy + 6, CANVAS_W - 292, 92, 18);
-                    ctx.fill();
-                    ctx.fillStyle = idx === 1 ? '#A3E635' : themeColor;
-                    roundRect(ctx, 140, sy, CANVAS_W - 292, 92, 18);
-                    ctx.fill();
-                    ctx.strokeStyle = '#111111';
-                    ctx.lineWidth = 4;
-                    roundRect(ctx, 140, sy, CANVAS_W - 292, 92, 18);
-                    ctx.stroke();
-                    ctx.fillStyle = idx === 1 ? '#111111' : '#FFFFFF';
-                    ctx.font = '800 32px "Inter", sans-serif';
-                    ctx.fillText(step, CANVAS_W / 2, sy + 48);
-                });
-
-                ctx.fillStyle = '#64748b';
-                ctx.font = '600 22px "Inter", sans-serif';
-                ctx.fillText('(Upload gambar CTA asli kamu sekali saja — otomatis tersimpan)', CANVAS_W / 2, 840);
-
-                drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, true);
-            }
         }
 
         // Render Semua Slide ke Preview Grid
