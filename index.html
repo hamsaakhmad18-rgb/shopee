@@ -303,12 +303,16 @@ TAMBAHIN BUMBU</textarea>
         const CANVAS_W = 1080;
         const CANVAS_H = 1200;
         const CTA_STORAGE_KEY = 'affiliate_carousel_saved_cta_v1';
+        const STATE_STORAGE_KEY = 'affiliate_carousel_state_v1';
+        const WEEKLY_PLAN_STORAGE_KEY = 'affiliate_carousel_weekly_plan_v1';
 
         let layoutMode = 2; // 2 produk/slide atau 1 produk/slide
         let hookImageObj = null;
         let ctaImageObj = null;
         let dragSrcIdx = null;
         let swapSelectedIdx = null;
+        let currentWeeklyPlan = [];
+        let isRestoringState = false;
 
         // Data awal contoh (10 produk)
         let products = [
@@ -334,6 +338,22 @@ TAMBAHIN BUMBU</textarea>
 
         function setThemeColor(hex) {
             document.getElementById('themeColor').value = hex;
+            saveAppState();
+            renderAll();
+        }
+
+        function setLayoutMode(mode) {
+            layoutMode = mode;
+            const b1 = document.getElementById('btnLayout1');
+            const b2 = document.getElementById('btnLayout2');
+            if (mode === 2) {
+                b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
+                b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
+            } else {
+                b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
+                b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
+            }
+            saveAppState();
             renderAll();
         }
 
@@ -375,23 +395,127 @@ TAMBAHIN BUMBU</textarea>
 
         function updateProduct(idx, field, value) {
             products[idx][field] = value;
+            saveAppState();
             renderAll();
         }
-
-        function handleHookImageUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    hookImageObj = img;
-                    renderAll();
-                    showToast('Foto cover berhasil dimuat!');
+        function saveAppState() {
+            if (isRestoringState) return;
+            try {
+                const state = {
+                    globalLinkNo: document.getElementById('globalLinkNo')?.value || '1074',
+                    brandText: document.getElementById('brandText')?.value || 'man.ageee',
+                    themeColor: document.getElementById('themeColor')?.value || '#3B82F6',
+                    layoutMode,
+                    aiTopicInput: document.getElementById('aiTopicInput')?.value || '',
+                    hookAngle: document.getElementById('hookAngle')?.value || 'auto',
+                    hookText: document.getElementById('hookText')?.value || '',
+                    captionOutput: document.getElementById('captionOutput')?.value || '',
+                    products: products.map(p => ({ name: p.name, price: p.price }))
                 };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
+                localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.warn('Gagal menyimpan progres:', err);
+            }
+        }
+
+        function loadAppState() {
+            try {
+                const raw = localStorage.getItem(STATE_STORAGE_KEY);
+                if (!raw) return;
+                const state = JSON.parse(raw);
+                isRestoringState = true;
+                if (state.globalLinkNo !== undefined) document.getElementById('globalLinkNo').value = state.globalLinkNo;
+                if (state.brandText !== undefined) document.getElementById('brandText').value = state.brandText;
+                if (state.themeColor !== undefined) document.getElementById('themeColor').value = state.themeColor;
+                if (state.aiTopicInput !== undefined) document.getElementById('aiTopicInput').value = state.aiTopicInput;
+                if (state.hookAngle !== undefined) document.getElementById('hookAngle').value = state.hookAngle;
+                if (state.hookText !== undefined) document.getElementById('hookText').value = state.hookText;
+                if (state.captionOutput !== undefined) document.getElementById('captionOutput').value = state.captionOutput;
+                if (state.layoutMode === 1 || state.layoutMode === 2) {
+                    setLayoutMode(state.layoutMode);
+                }
+                if (Array.isArray(state.products) && state.products.length > 0) {
+                    products = state.products.map(p => ({
+                        name: p.name || '',
+                        price: p.price || 'Rp 0',
+                        img: null
+                    }));
+                }
+            } catch (err) {
+                console.warn('Gagal memuat progres:', err);
+            } finally {
+                isRestoringState = false;
+            }
+        }
+
+        function renderWeeklyPlanList(plan) {
+            const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+            const slots = ['Pagi (07:30)', 'Siang (12:30)', 'Malam (19:30)'];
+            const container = document.getElementById('weeklyPlanContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            let ideaIdx = 0;
+            days.forEach((day) => {
+                const dayCard = document.createElement('div');
+                dayCard.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5';
+
+                let rowsHtml = `<div class="text-xs font-extrabold text-slate-900">${day}</div>`;
+                slots.forEach((slot) => {
+                    const idea = plan[ideaIdx % plan.length];
+                    ideaIdx++;
+                    const safeIdea = idea.replace(/'/g, "\\'");
+                    rowsHtml += `
+                        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-bold text-[#3B82F6] block">${slot}</span>
+                                <span class="text-[11px] font-semibold text-slate-800 truncate block">${idea}</span>
+                            </div>
+                            <button type="button" onclick="useContentIdea('${safeIdea}')"
+                                class="px-2 py-1 rounded-md bg-[#A3E635] hover:bg-lime-400 text-black text-[10px] font-extrabold border border-black shrink-0 cursor-pointer">
+                                Pakai
+                            </button>
+                        </div>
+                    `;
+                });
+
+                dayCard.innerHTML = rowsHtml;
+                container.appendChild(dayCard);
+            });
+        }
+
+        function generateWeeklyPlan() {
+            // Acak urutan bank ide (Fisher-Yates shuffle) dan simpan ke localStorage
+            const shuffled = [...CONTENT_IDEA_BANK];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            currentWeeklyPlan = shuffled;
+            try {
+                localStorage.setItem(WEEKLY_PLAN_STORAGE_KEY, JSON.stringify(currentWeeklyPlan));
+            } catch (err) {
+                console.warn('Gagal menyimpan kalender:', err);
+            }
+            renderWeeklyPlanList(currentWeeklyPlan);
+            showToast('21 ide konten baru berhasil diacak & disimpan!');
+        }
+
+        function loadWeeklyPlan() {
+            try {
+                const saved = localStorage.getItem(WEEKLY_PLAN_STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        currentWeeklyPlan = parsed;
+                        renderWeeklyPlanList(currentWeeklyPlan);
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Gagal memuat kalender:', err);
+            }
+            generateWeeklyPlan();
         }
 
         function handleProductImageUpload(event, idx) {
@@ -1241,6 +1365,7 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
 
         // Render Semua Slide ke Preview Grid
         function renderAll() {
+            saveAppState();
             const themeColor = document.getElementById('themeColor').value;
             document.getElementById('themeColorHex').textContent = themeColor.toUpperCase();
             const linkNo = document.getElementById('globalLinkNo').value || '1074';
@@ -1338,9 +1463,10 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
         }
 
         window.onload = function() {
+            loadAppState();
             renderProductInputs();
             loadSavedCtaFromStorage();
-            generateWeeklyPlan();
+            loadWeeklyPlan();
             document.fonts.ready.then(() => {
                 renderAll();
             });
