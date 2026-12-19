@@ -266,13 +266,29 @@ TAMBAHIN BUMBU</textarea>
                 </div>
             </section>
 
+            <!-- 6. Generator Kalender Konten 7 Hari (21 Konten) -->
+            <section class="bg-white rounded-2xl p-5 shadow-sm border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-extrabold text-slate-900 flex items-center gap-2 text-sm">
+                        <span class="w-6 h-6 rounded-lg bg-[#3B82F6] border-2 border-black text-white text-xs flex items-center justify-center font-black">21</span>
+                        Kalender Ide Konten (7 Hari)
+                    </h2>
+                    <button type="button" onclick="generateWeeklyPlan()"
+                        class="px-2.5 py-1.5 rounded-lg bg-black hover:bg-slate-800 text-white text-[11px] font-bold shadow-[2px_2px_0px_#A3E635] active:translate-y-0.5 transition cursor-pointer shrink-0">
+                        🎲 Acak 21 Ide
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-500">Klik <b>Pakai</b> pada salah satu jadwal di bawah untuk langsung memindahkannya ke kotak Tema AI di atas.</p>
+                <div id="weeklyPlanContainer" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
+            </section>
+
         </div>
 
-        <!-- Kolom Kanan: Live Preview Carousel -->
+        <!-- Kolom Kanan: Live Preview -->
         <div class="lg:col-span-7 space-y-4">
-            <div class="flex items-center justify-between px-1">
-                <h2 class="font-bold text-slate-900 text-sm sm:text-base">Live Preview Slide (9:10 • 1080×1200)</h2>
-                <span class="text-xs text-slate-500">Klik gambar untuk simpan PNG satuan</span>
+            <div class="flex items-center justify-between">
+                <h2 class="font-extrabold text-slate-900 text-base sm:text-lg">Live Preview Slide (9:10)</h2>
+                <span class="text-xs font-semibold text-slate-500">Klik slide untuk simpan PNG satuan</span>
             </div>
             <div id="previewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
         </div>
@@ -577,6 +593,86 @@ TAMBAHIN BUMBU</textarea>
             el.select();
             document.execCommand('copy');
             showToast('Caption & Hashtag berhasil dicopy!');
+        }
+
+        // Bank Ide Konten Affiliate Fashion (untuk 21 konten seminggu)
+        const CONTENT_IDEA_BANK = [
+            '10 Kaos Boxy Oversize Tebal',
+            '10 Celana Baggy Jeans Keren',
+            '10 Kacamata Hitam Estetik Under 50k',
+            '10 Sepatu Sneakers Lokal Putih',
+            '10 Kemeja Flanel Cowok Skena',
+            '10 Slingbag Pria Simpel & Muat Banyak',
+            '10 Polo Shirt Knit Rajut Kekinian',
+            '10 Celana Cargo Pendek Buat Santai',
+            '10 Topi Baseball Polos & Bordir',
+            '10 Hoodie Boxy Polos Heavyweight',
+            '10 Jaket Workwear Canvas Keren',
+            '10 Outfit Kuliah Pria Budget Pelajar',
+            '10 Kaos Stripe Garis-Garis Vintage',
+            '10 Jam Tangan Pria Minimalis Murah',
+            '10 Celana Chino Loose Fit Nyaman',
+            '10 Sandal Slip-On Cowok Estetik',
+            '10 Vest Rajut Outer Pria Korea',
+            '10 Tote Bag Kanvas Tebal Muat Laptop',
+            '10 Kemeja Lengan Pendek Linen Adem',
+            '10 Dompet Pria Tipis Cardholder Kulit',
+            '10 Sweater Crewneck Polos Tebal',
+            '10 Outfit Nongkrong Under 150k',
+            '10 Aksesoris Kalung & Cincin Pria Simpel',
+            '10 Kaos Polos Cotton Combed 24s Terbaik',
+            '10 Sepatu Loafers Pria Casual & Formal',
+            '10 Celana Panjang Parasut Trackpants',
+            '10 Jaket Coach / Windbreaker Ringan'
+        ];
+
+        function generateWeeklyPlan() {
+            const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+            const slots = ['Pagi (07:30)', 'Siang (12:30)', 'Malam (19:30)'];
+            // Acak urutan bank ide (Fisher-Yates shuffle)
+            const shuffled = [...CONTENT_IDEA_BANK];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            const container = document.getElementById('weeklyPlanContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            let ideaIdx = 0;
+            days.forEach((day) => {
+                const dayCard = document.createElement('div');
+                dayCard.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5';
+
+                let rowsHtml = `<div class="text-xs font-extrabold text-slate-900">${day}</div>`;
+                slots.forEach((slot) => {
+                    const idea = shuffled[ideaIdx % shuffled.length];
+                    ideaIdx++;
+                    const safeIdea = idea.replace(/'/g, "\\'");
+                    rowsHtml += `
+                        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-bold text-[#3B82F6] block">${slot}</span>
+                                <span class="text-[11px] font-semibold text-slate-800 truncate block">${idea}</span>
+                            </div>
+                            <button type="button" onclick="useContentIdea('${safeIdea}')"
+                                class="px-2 py-1 rounded-md bg-[#A3E635] hover:bg-lime-400 text-black text-[10px] font-extrabold border border-black shrink-0 cursor-pointer">
+                                Pakai
+                            </button>
+                        </div>
+                    `;
+                });
+
+                dayCard.innerHTML = rowsHtml;
+                container.appendChild(dayCard);
+            });
+        }
+
+        function useContentIdea(idea) {
+            document.getElementById('aiTopicInput').value = idea;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Tema dipakai: "${idea}"`);
         }
 
         // Auto-Generate Hook, Caption & Hashtag menggunakan Gemini API (dengan framework hook viral)
@@ -1236,6 +1332,7 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
         window.onload = function() {
             renderProductInputs();
             loadSavedCtaFromStorage();
+            generateWeeklyPlan();
             document.fonts.ready.then(() => {
                 renderAll();
             });
