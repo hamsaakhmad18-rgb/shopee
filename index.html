@@ -520,6 +520,22 @@ TAMBAHIN BUMBU</textarea>
             reader.readAsDataURL(file);
         }
 
+        function handleHookImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    hookImageObj = img;
+                    renderAll();
+                    showToast('Foto Cover / Hook berhasil dipasang!');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
         function handleBulkImageUpload(event) {
             const files = Array.from(event.target.files || []);
             if (!files.length) return;
