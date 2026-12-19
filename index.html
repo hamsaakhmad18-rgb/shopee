@@ -310,7 +310,7 @@ TAMBAHIN BUMBU</textarea>
         <div class="lg:col-span-7 space-y-4">
             <div class="flex items-center justify-between">
                 <h2 class="font-extrabold text-slate-900 text-base sm:text-lg">Live Preview Slide (9:10)</h2>
-                <span class="text-xs font-semibold text-slate-500">Klik slide untuk simpan PNG satuan</span>
+                <span class="text-xs font-semibold text-slate-500">Klik slide untuk download PNG satuan</span>
             </div>
             <div id="previewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
         </div>
@@ -318,48 +318,65 @@ TAMBAHIN BUMBU</textarea>
     </main>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-black text-white text-xs font-bold border-2 border-black shadow-[4px_4px_0px_#A3E635]"></div>
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-black text-white text-xs font-bold shadow-[3px_3px_0px_#A3E635] border-2 border-black opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
     <script>
-        // Resolusi 9:10 (HD untuk TikTok Carousel)
         const CANVAS_W = 1080;
         const CANVAS_H = 1200;
-        const CTA_STORAGE_KEY = 'affiliate_carousel_saved_cta_v1';
-        const STATE_STORAGE_KEY = 'affiliate_carousel_state_v1';
-        const WEEKLY_PLAN_STORAGE_KEY = 'affiliate_carousel_weekly_plan_v1';
+        const CTA_STORAGE_KEY = 'sc_saved_cta_v1';
+        const STATE_STORAGE_KEY = 'sc_app_state_v1';
+        const WEEKLY_PLAN_STORAGE_KEY = 'sc_weekly_plan_v1';
 
-        let layoutMode = 2; // 2 produk/slide atau 1 produk/slide
+        let layoutMode = 2;
         let hookImageObj = null;
         let ctaImageObj = null;
         let dragSrcIdx = null;
         let swapSelectedIdx = null;
-        let currentWeeklyPlan = [];
         let isRestoringState = false;
+        let currentWeeklyPlan = [];
 
-        // Data awal contoh (10 produk)
         let products = [
             { name: 'CLARFRAM', price: 'Rp 39.400', img: null },
             { name: 'AMIGOA', price: 'Rp 19.000', img: null },
             { name: 'PINME', price: 'Rp 25.000', img: null },
-            { name: 'DEATHLESS', price: 'Rp 40.000', img: null },
-            { name: 'FRDM', price: 'Rp 24.500', img: null },
-            { name: 'ANAYUSID', price: 'Rp 26.730', img: null },
-            { name: 'VINTAGE', price: 'Rp 35.000', img: null },
-            { name: 'RETRO X', price: 'Rp 29.000', img: null },
-            { name: 'MONOCROME', price: 'Rp 42.000', img: null },
-            { name: 'SHADE CO', price: 'Rp 31.500', img: null }
+            { name: 'GENTLE', price: 'Rp 45.000', img: null },
+            { name: 'MONROE', price: 'Rp 32.000', img: null },
+            { name: 'KICKCHICK', price: 'Rp 159.000', img: null },
+            { name: 'EXHALE', price: 'Rp 149.000', img: null },
+            { name: 'ORION', price: 'Rp 55.000', img: null },
+            { name: 'VELOUR', price: 'Rp 42.000', img: null },
+            { name: 'SOLARIS', price: 'Rp 29.000', img: null }
         ];
 
         function showToast(msg) {
-            const el = document.getElementById('toast');
-            el.textContent = msg;
-            el.classList.remove('hidden');
+            const box = document.getElementById('toastBox');
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.remove('opacity-0', 'pointer-events-none');
             clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', 'pointer-events-none');
+            }, 2600);
         }
 
         function setThemeColor(hex) {
             document.getElementById('themeColor').value = hex;
+            renderAll();
+        }
+
+        function setLayoutMode(mode) {
+            layoutMode = mode;
+            const b2 = document.getElementById('btnLayout2');
+            const b1 = document.getElementById('btnLayout1');
+            if (b2 && b1) {
+                if (mode === 2) {
+                    b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
+                    b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
+                } else {
+                    b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
+                    b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
+                }
+            }
             saveAppState();
             renderAll();
         }
@@ -373,7 +390,7 @@ TAMBAHIN BUMBU</textarea>
 
         function toggleBulkBox() {
             const box = document.getElementById('bulkImportBox');
-            box.classList.toggle('hidden');
+            if (box) box.classList.toggle('hidden');
         }
 
         function addProduct() {
@@ -383,10 +400,6 @@ TAMBAHIN BUMBU</textarea>
         }
 
         function removeProduct(idx) {
-            if (products.length <= 1) {
-                showToast('Minimal harus ada 1 produk!');
-                return;
-            }
             products.splice(idx, 1);
             if (swapSelectedIdx === idx) swapSelectedIdx = null;
             renderProductInputs();
@@ -677,6 +690,7 @@ TAMBAHIN BUMBU</textarea>
                     </div>
                     <button type="button" onclick="handleSwapClick(${idx})" title="${isSelectedForSwap ? 'Klik produk lain untuk ditukar' : 'Tukar posisi foto (cocok untuk HP)'}"
                         class="px-1.5 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer shrink-0 ${isSelectedForSwap ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">⇄</button>
+                    ${p.img ? `<button type="button" onclick="removeWhiteBg(${idx})" title="Hapus / ratakan background jadi putih bersih" class="px-1.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 text-[10px] font-extrabold cursor-pointer shrink-0">BG</button>` : ''}
                     <label class="px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-[10px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0">
                         ${p.img ? 'Ganti' : 'Foto'}
                         <input type="file" accept="image/*" class="hidden" onchange="handleProductImageUpload(event, ${idx})">
@@ -695,6 +709,78 @@ TAMBAHIN BUMBU</textarea>
             renderProductInputs();
             renderAll();
             showToast(`Foto produk ${i + 1} & ${j + 1} berhasil ditukar!`);
+        }
+
+        // Hapus / ratakan background foto produk menjadi putih bersih (#FFFFFF)
+        function removeWhiteBg(idx) {
+            const img = products[idx]?.img;
+            if (!img) return;
+            try {
+                const c = document.createElement('canvas');
+                const w = img.naturalWidth || img.width;
+                const h = img.naturalHeight || img.height;
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const d = imgData.data;
+
+                // Ambil sampel warna dari 4 pojok gambar sebagai warna background acuan
+                const sampleIdx = [
+                    0,
+                    (w - 1) * 4,
+                    ((h - 1) * w) * 4,
+                    ((h - 1) * w + (w - 1)) * 4
+                ];
+                let bgR = 0, bgG = 0, bgB = 0;
+                sampleIdx.forEach(p => { bgR += d[p]; bgG += d[p + 1]; bgB += d[p + 2]; });
+                bgR /= 4; bgG /= 4; bgB /= 4;
+
+                const tolerance = 52;
+                const visited = new Uint8Array(w * h);
+                const stack = [0, w - 1, (h - 1) * w, (h - 1) * w + (w - 1)];
+
+                const isSimilarToBg = (pos) => {
+                    const p = pos * 4;
+                    const dist = Math.hypot(d[p] - bgR, d[p + 1] - bgG, d[p + 2] - bgB);
+                    return dist <= tolerance;
+                };
+
+                // Flood-fill dari 4 pojok supaya bagian dalam produk (misal kaos putih) tidak ikut terhapus
+                while (stack.length > 0) {
+                    const pos = stack.pop();
+                    if (pos < 0 || pos >= w * h || visited[pos]) continue;
+                    visited[pos] = 1;
+                    if (!isSimilarToBg(pos)) continue;
+
+                    const p = pos * 4;
+                    d[p] = 255;
+                    d[p + 1] = 255;
+                    d[p + 2] = 255;
+                    d[p + 3] = 255;
+
+                    const x = pos % w;
+                    if (x > 0) stack.push(pos - 1);
+                    if (x < w - 1) stack.push(pos + 1);
+                    if (pos >= w) stack.push(pos - w);
+                    if (pos < (h - 1) * w) stack.push(pos + w);
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+                const newImg = new Image();
+                newImg.onload = () => {
+                    products[idx].img = newImg;
+                    renderProductInputs();
+                    renderAll();
+                    showToast(`Background produk #${idx + 1} diratakan jadi putih!`);
+                };
+                newImg.src = c.toDataURL('image/png');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memproses background gambar.');
+            }
         }
 
         function handleSwapClick(idx) {
@@ -935,6 +1021,55 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
             const dx = x + (w - dw) / 2;
             const dy = y + (h - dh) / 2;
             ctx.drawImage(img, dx, dy, dw, dh);
+        }
+
+        // Helper Canvas: Gambar Nama Brand otomatis 1-2 baris agar tidak keluar batas
+        function drawBrandTitle(ctx, text, centerX, centerY, maxWidth, baseFontSize, lineHeight) {
+            const cleanText = (text || '').toUpperCase().trim();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            ctx.font = `700 ${baseFontSize}px "Oswald", sans-serif`;
+            if (ctx.measureText(cleanText).width <= maxWidth) {
+                ctx.fillText(cleanText, centerX, centerY);
+                return;
+            }
+
+            // Pecah jadi 2 baris berdasarkan spasi kata
+            const words = cleanText.split(/\s+/).filter(Boolean);
+            let lines = [];
+            if (words.length >= 2) {
+                let line1 = '';
+                let line2 = '';
+                for (let i = 0; i < words.length; i++) {
+                    const testLine = line1 ? `${line1} ${words[i]}` : words[i];
+                    if (ctx.measureText(testLine).width <= maxWidth || !line1) {
+                        line1 = testLine;
+                    } else {
+                        line2 = words.slice(i).join(' ');
+                        break;
+                    }
+                }
+                lines = line2 ? [line1, line2] : [line1];
+            } else {
+                // 1 kata sangat panjang: potong tengah menjadi 2 baris
+                const mid = Math.ceil(cleanText.length / 2);
+                lines = [cleanText.slice(0, mid), cleanText.slice(mid)];
+            }
+
+            // Perkecil font otomatis jika baris masih terlalu lebar
+            let fontSize = Math.round(baseFontSize * 0.78);
+            ctx.font = `700 ${fontSize}px "Oswald", sans-serif`;
+            while (fontSize > 28 && lines.some(l => ctx.measureText(l).width > maxWidth)) {
+                fontSize -= 2;
+                ctx.font = `700 ${fontSize}px "Oswald", sans-serif`;
+            }
+
+            const lh = Math.round(lineHeight * 0.85);
+            const startY = centerY - ((lines.length - 1) * lh) / 2;
+            lines.forEach((l, i) => {
+                ctx.fillText(l, centerX, startY + i * lh);
+            });
         }
 
         // Helper Footer Neo-Brutalism
@@ -1404,8 +1539,7 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
                     ctx.fillStyle = '#FFFFFF';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.font = '700 62px "Oswald", sans-serif';
-                    ctx.fillText((item.name || '').toUpperCase(), textCenterX, y + rowH * 0.30);
+                    drawBrandTitle(ctx, item.name, textCenterX, y + rowH * 0.27, leftW - 44, 62, 62);
 
                     ctx.fillStyle = '#111111';
                     ctx.font = '800 30px "Inter", sans-serif';
@@ -1490,8 +1624,7 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
                 ctx.fillStyle = '#FFFFFF';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.font = '700 84px "Oswald", sans-serif';
-                ctx.fillText((item.name || '').toUpperCase(), CANVAS_W / 2, botY + botH * 0.28);
+                drawBrandTitle(ctx, item.name, CANVAS_W / 2, botY + botH * 0.24, CANVAS_W - outerPad * 2 - 80, 84, 82);
 
                 const badgeW = 320, badgeH = 64;
                 const badgeX = CANVAS_W / 2 - badgeW / 2;
