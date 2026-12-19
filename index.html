@@ -413,21 +413,29 @@ TAMBAHIN BUMBU</textarea>
         function handleBulkImageUpload(event) {
             const files = Array.from(event.target.files || []);
             if (!files.length) return;
+
+            // Urutkan file berdasarkan nama/nomor (misal: 01_..., 02_..., 10_...) secara natural
+            files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
             let loadedCount = 0;
             files.forEach((file, i) => {
-                if (i >= products.length) {
-                    products.push({ name: `PRODUK ${i + 1}`, price: 'Rp 0', img: null });
+                // Jika nama file diawali angka (contoh: 01_BRAND.jpg), taruh tepat di slot nomor tersebut
+                const numMatch = file.name.match(/^(\d+)/);
+                const targetIdx = numMatch ? Math.max(0, parseInt(numMatch[1], 10) - 1) : i;
+
+                while (targetIdx >= products.length) {
+                    products.push({ name: `PRODUK ${products.length + 1}`, price: 'Rp 0', img: null });
                 }
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const img = new Image();
                     img.onload = () => {
-                        products[i].img = img;
+                        products[targetIdx].img = img;
                         loadedCount++;
                         if (loadedCount === files.length) {
                             renderProductInputs();
                             renderAll();
-                            showToast(`${loadedCount} foto berhasil dimasukkan!`);
+                            showToast(`${loadedCount} foto berhasil diurutkan & dimasukkan!`);
                         }
                     };
                     img.src = e.target.result;
