@@ -755,18 +755,18 @@ TAMBAHIN BUMBU</textarea>
                 budget: 'Gunakan formula Budget/Value (tonjolkan kesan mahal/estetik tapi harganya ramah di kantong pelajar).',
                 listicle: 'Gunakan formula Curated Listicle yang estetik, ringkas, dan bikin orang ingin save postingan.'
             };
-
-            const systemPrompt = `Kamu adalah top TikTok affiliate strategist Indonesia. Tugasmu membuat HOOK carousel (Slide 1) yang terbukti menghentikan scroll (stop-scrolling) menggunakan bahasa kasual pria/Gen-Z Indonesia (boleh pakai loe/gue, nyesel, auto, cakep, worth it).
+            const systemPrompt = `Kamu adalah top TikTok affiliate strategist Indonesia bergaya street-culture / anak tongkrongan (seperti akun kurasi lokal brand). Tugasmu membuat HOOK carousel (Slide 1) yang terbukti menghentikan scroll (stop-scrolling).
 Aturan Hook:
+- DILARANG menggunakan angka jumlah seperti "10", "5", "7" (JANGAN tulis "10 KAOS...", "10 REKOMENDASI...").
+- Gunakan gaya bahasa kasual, witty, agak tengil/relatable ala Gen-Z Indonesia (boleh pakai kata: ketua, fren, kalcer, boring, vibes, lokal brand, modal cepek, gacor, >>, ??).
 - Wajib 2 sampai 3 baris singkat.
 - HURUF KAPITAL SEMUA.
-- Maksimal 3-4 kata per baris agar mudah dibaca cepat di layar HP.
-- Jangan kaku atau terdengar seperti iklan TV.`;
+- Maksimal 3-4 kata per baris agar mudah dibaca cepat di layar HP.`;
 
             const userQuery = `Tema konten: "${topic}".
 Strategi Hook: ${angleMap[angle] || angleMap.auto}
 Produk terkait: ${productNames}.
-Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing save/comment + 5 hashtag relevan. Arahkan penonton cek LINK NO. ${linkNo} di bio.`;
+Buatkan 1 hook (tanpa angka jumlah 10, pisahkan baris dengan \\n) dan 1 caption singkat yang memancing save/comment + 5 hashtag relevan. Arahkan penonton cek LINK NO. ${linkNo} di bio.`;
 
             const apiKey = "";
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
@@ -808,44 +808,44 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
                 const shortTopic = topic.toUpperCase().split(' ').slice(0, 2).join(' ');
                 const fallbackByAngle = {
                     problem: [
+                        `${shortTopic} LOE\nBORING BANGET KETUA,\nCOBAIN INI >>`,
                         `OUTFIT LOE POLOS?\nTAMBAHIN ${shortTopic}\nAUTO NAIK LEVEL`,
-                        `BINGUNG PILIH\n${shortTopic} YANG PAS?\nCEK REKOMENDASI INI`,
-                        `SERING SALAH BELI\n${shortTopic} ONLINE?\nINI YANG BENERAN BAGUS`,
-                        `CAPEK GANTI-GANTI\n${shortTopic} GAK AWET?\nCOBAIN LIST INI`,
-                        `PENAMPILAN MONOTON?\nUPGRADE PAKE\n${shortTopic} INI`,
-                        `SUSAH CARI UKURAN\n${shortTopic} YANG PAS?\nINI SOLUSINYA`,
+                        `GANTENG DOANG\n${shortTopic} MASIH BIASA,\nCOBA CEK INI >>`,
+                        `CAPEK GANTI-GANTI\n${shortTopic} GAK AWET?\nINI YANG BENERAN PAS`,
+                        `PENAMPILAN MONOTON?\nUPGRADE PAKE\n${shortTopic} LOKAL INI`,
                         `TAKUT BAHAN TIPIS?\nINI ${shortTopic}\nYANG TEBAL & ADEM`,
-                        `MAU TAMPIL RAPI\nTAPI GAK RIBET?\nPILIH ${shortTopic} INI`
+                        `SUSAH CARI ${shortTopic}\nYANG GAK KAKU?\nCOBAIN LIST INI >>`,
+                        `KITA USAHAKAN\n${shortTopic} CAKEP\nSAMPE KE AKAR >>`
                     ],
                     fomo: [
-                        `STOP ASAL BELI!\nINI ${shortTopic}\nYANG BENERAN WORTH IT`,
-                        `NYESEL BARU TAU\n${shortTopic} SECAKEP INI\nTERNYATA MURAH`,
-                        `JANGAN CHECKOUT\n${shortTopic} SEBELUM\nLIHAT LIST INI`,
-                        `BANYAK YANG CARI!\n${shortTopic} BEST SELLER\nSERING SOLD OUT`,
-                        `TELAT TAU PARAH\n${shortTopic} LOKAL\nKUALITASNYA GILA`,
-                        `STOK CEPAT HABIS!\n${shortTopic} VIRAL\nAUTO JADI REBUTAN`,
-                        `GAK PAKE LAMA\n${shortTopic} INI\nPALING BANYAK DIPUJI`,
-                        `YANG LAIN UDAH PAKE\n${shortTopic} KEREN INI\nLOE KAPAN?`
+                        `ADAKAH ${shortTopic}\nYANG LEBIH KEREN\nDARI INI ??`,
+                        `INFO ${shortTopic}\nYANG ADA VIBES\nKALCER-NYA FREN`,
+                        `STOP ASAL BELI!\nINI ${shortTopic}\nYANG BENERAN GACOR`,
+                        `NYESEL BARU TAU\n${shortTopic} LOKAL\nSECAKEP INI >>`,
+                        `JANGAN CHECKOUT\n${shortTopic} SEBELUM\nLIHAT INI KETUA`,
+                        `LAGI RAMAI PARAH!\n${shortTopic} LOKAL\nSERING SOLD OUT`,
+                        `YANG LAIN UDAH PAKE\n${shortTopic} INI,\nLOE KAPAN FREN?`,
+                        `STOK CEPAT HABIS!\n${shortTopic} VIRAL\nAUTO JADI REBUTAN`
                     ],
                     budget: [
+                        `MODAL CEPEK\nEMANG BISA DAPET\n${shortTopic} GANTENG?`,
                         `KELIATAN MAHAL\nPADAHAL ${shortTopic}\nHARGA PELAJAR`,
-                        `GAK NYANGKA!\n${shortTopic} ESTETIK\nHARGA RAMAH DOMPET`,
+                        `GAK NYANGKA!\n${shortTopic} KALCER\nRAMAH DI KANTONG`,
                         `BUDGET PAS-PASAN?\nTETAP BISA DAPET\n${shortTopic} KECE`,
                         `HARGA MIRING\nKUALITAS ${shortTopic}\nRASA BRANDED`,
                         `HEMAT BANGET!\n${shortTopic} TERBAIK\nWORTH EVERY PENNY`,
-                        `GAK PERLU MAHAL\n${shortTopic} INI\nUDAH PALING OKE`,
                         `SOLUSI KANTONG\n${shortTopic} KECE\nDI AKHIR BULAN`,
-                        `HARGA KAKI LIMA\nMODEL ${shortTopic}\nBINTANG LIMA`
+                        `HARGA KAKI LIMA\nMODEL ${shortTopic}\nBINTANG LIMA >>`
                     ],
                     listicle: [
-                        `TOP REKOMENDASI\n${shortTopic}\nWAJIB PUNYA 2026`,
-                        `SAVE DULU AJA!\nKOLEKSI ${shortTopic}\nBIAR GAK BINGUNG`,
-                        `10 PILIHAN TERBAIK\n${shortTopic} LOKAL\nPALING RECOMMENDED`,
+                        `BEDAH ${shortTopic}\nSHOPEE MANUSIA\nKALCER LAGI NIH`,
+                        `${shortTopic} INSPO\nDARI LOKAL BRAND\nYANG WAJIB CEK >>`,
                         `KURASI KHUSUS\n${shortTopic} SIMPEL\nGAMPANG DI-MIX`,
-                        `DAFTAR WAJIB CEK\n${shortTopic} TERLARIS\nRATING TINGGI`,
-                        `REKOMENDASI JUJUR\n${shortTopic} ENAK\nBUAT HARIAN`,
-                        `LIST ${shortTopic}\nPALING SERING\nDITANYAIN ORANG`,
-                        `BIAR GAK CAPEK CARI\nINI ${shortTopic}\nPILIHAN TERBAIK`
+                        `REKOMENDASI JUJUR\n${shortTopic} ENAK\nBUAT HARIAN >>`,
+                        `DAFTAR WAJIB CEK\n${shortTopic} LOKAL\nRATING TINGGI`,
+                        `BIAR GAK CAPEK CARI\nINI ${shortTopic}\nPILIHAN TERBAIK`,
+                        `KOLEKSI ${shortTopic}\nPALING SERING\nDITANYAIN ORANG`,
+                        `SAVE DULU AJA!\n${shortTopic} KEREN\nBIAR GAK BINGUNG`
                     ]
                 };
                 const pool = fallbackByAngle[angle] || [
