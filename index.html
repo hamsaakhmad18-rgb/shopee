@@ -357,20 +357,6 @@ TAMBAHIN BUMBU</textarea>
             renderAll();
         }
 
-        function setLayoutMode(mode) {
-            layoutMode = mode;
-            const b1 = document.getElementById('btnLayout1');
-            const b2 = document.getElementById('btnLayout2');
-            if (mode === 2) {
-                b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
-                b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
-            } else {
-                b1.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-black bg-[#A3E635] text-black shadow-[2px_2px_0px_#000] cursor-pointer';
-                b2.className = 'py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 cursor-pointer';
-            }
-            renderAll();
-        }
-
         function toggleBulkBox() {
             const box = document.getElementById('bulkImportBox');
             box.classList.toggle('hidden');
@@ -758,51 +744,9 @@ TAMBAHIN BUMBU</textarea>
             '10 Jaket Coach / Windbreaker Ringan'
         ];
 
-        function generateWeeklyPlan() {
-            const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-            const slots = ['Pagi (07:30)', 'Siang (12:30)', 'Malam (19:30)'];
-            // Acak urutan bank ide (Fisher-Yates shuffle)
-            const shuffled = [...CONTENT_IDEA_BANK];
-            for (let i = shuffled.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-            }
-
-            const container = document.getElementById('weeklyPlanContainer');
-            if (!container) return;
-            container.innerHTML = '';
-
-            let ideaIdx = 0;
-            days.forEach((day) => {
-                const dayCard = document.createElement('div');
-                dayCard.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5';
-
-                let rowsHtml = `<div class="text-xs font-extrabold text-slate-900">${day}</div>`;
-                slots.forEach((slot) => {
-                    const idea = shuffled[ideaIdx % shuffled.length];
-                    ideaIdx++;
-                    const safeIdea = idea.replace(/'/g, "\\'");
-                    rowsHtml += `
-                        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
-                            <div class="min-w-0">
-                                <span class="text-[10px] font-bold text-[#3B82F6] block">${slot}</span>
-                                <span class="text-[11px] font-semibold text-slate-800 truncate block">${idea}</span>
-                            </div>
-                            <button type="button" onclick="useContentIdea('${safeIdea}')"
-                                class="px-2 py-1 rounded-md bg-[#A3E635] hover:bg-lime-400 text-black text-[10px] font-extrabold border border-black shrink-0 cursor-pointer">
-                                Pakai
-                            </button>
-                        </div>
-                    `;
-                });
-
-                dayCard.innerHTML = rowsHtml;
-                container.appendChild(dayCard);
-            });
-        }
-
         function useContentIdea(idea) {
             document.getElementById('aiTopicInput').value = idea;
+            saveAppState();
             window.scrollTo({ top: 0, behavior: 'smooth' });
             showToast(`Tema dipakai: "${idea}"`);
         }
