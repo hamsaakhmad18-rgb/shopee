@@ -468,20 +468,62 @@ TAMBAHIN BUMBU</textarea>
         }
 
         function renderWeeklyPlanList(plan) {
-            const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+            const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
             const slots = ['Pagi (07:30)', 'Siang (12:30)', 'Malam (19:30)'];
             const container = document.getElementById('weeklyPlanContainer');
             if (!container) return;
             container.innerHTML = '';
 
-            let ideaIdx = 0;
-            days.forEach((day) => {
-                const dayCard = document.createElement('div');
-                dayCard.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5';
+            // Helper deteksi tanggal promo besar Shopee
+            const getPromoInfo = (dateObj) => {
+                const d = dateObj.getDate();
+                const m = dateObj.getMonth() + 1;
+                if (d === m) {
+                    return { badge: `🔥 PROMO ${d}.${m}`, cls: 'bg-red-100 text-red-700 border-red-300', hint: `Promo Kembar ${d}.${m}` };
+                }
+                if (m === 1 && d <= 3) {
+                    return { badge: '🎉 AWAL TAHUN', cls: 'bg-amber-100 text-amber-800 border-amber-300', hint: 'Awal Tahun' };
+                }
+                if (m === 12 && d >= 28) {
+                    return { badge: '🎆 AKHIR TAHUN', cls: 'bg-purple-100 text-purple-800 border-purple-300', hint: 'Akhir Tahun' };
+                }
+                if (d >= 25 && d <= 28) {
+                    return { badge: '💸 GAJIAN SALE', cls: 'bg-emerald-100 text-emerald-700 border-emerald-300', hint: 'Payday Sale' };
+                }
+                if (d >= 1 && d <= 3) {
+                    return { badge: '✨ AWAL BULAN', cls: 'bg-blue-100 text-blue-700 border-blue-300', hint: 'Awal Bulan' };
+                }
+                return null;
+            };
 
-                let rowsHtml = `<div class="text-xs font-extrabold text-slate-900">${day}</div>`;
+            const today = new Date();
+            let ideaIdx = 0;
+            for (let offset = 0; offset < 7; offset++) {
+                const dateObj = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+                const dayLabel = `${dayNames[dateObj.getDay()]}, ${dateObj.getDate()} ${monthNames[dateObj.getMonth()]}`;
+                const isToday = offset === 0;
+                const promo = getPromoInfo(dateObj);
+
+                const dayCard = document.createElement('div');
+                dayCard.className = `p-2.5 rounded-xl border space-y-1.5 ${promo ? 'bg-amber-50/40 border-amber-300' : 'bg-slate-50 border-slate-200'}`;
+
+                const badgeHtml = promo
+                    ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md border ${promo.cls}">${promo.badge}</span>`
+                    : (isToday ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-black text-[#A3E635]">HARI INI</span>` : '');
+
+                let rowsHtml = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-slate-900">${dayLabel}</span>
+                        ${badgeHtml}
+                    </div>
+                `;
+
                 slots.forEach((slot) => {
-                    const idea = plan[ideaIdx % plan.length];
+                    let idea = plan[ideaIdx % plan.length];
+                    if (promo && !idea.toLowerCase().includes('promo') && !idea.toLowerCase().includes(promo.hint.toLowerCase())) {
+                        idea = `${idea} (${promo.hint})`;
+                    }
                     ideaIdx++;
                     const safeIdea = idea.replace(/'/g, "\\'");
                     rowsHtml += `
@@ -500,157 +542,6 @@ TAMBAHIN BUMBU</textarea>
 
                 dayCard.innerHTML = rowsHtml;
                 container.appendChild(dayCard);
-            });
-        }
-
-        function generateWeeklyPlan() {
-            // Acak urutan bank ide (Fisher-Yates shuffle) dan simpan ke localStorage
-            const shuffled = [...CONTENT_IDEA_BANK];
-            for (let i = shuffled.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-            }
-            currentWeeklyPlan = shuffled;
-            try {
-                localStorage.setItem(WEEKLY_PLAN_STORAGE_KEY, JSON.stringify(currentWeeklyPlan));
-            } catch (err) {
-                console.warn('Gagal menyimpan kalender:', err);
-            }
-            renderWeeklyPlanList(currentWeeklyPlan);
-            showToast('21 ide konten baru berhasil diacak & disimpan!');
-        }
-
-        function loadWeeklyPlan() {
-            try {
-                const saved = localStorage.getItem(WEEKLY_PLAN_STORAGE_KEY);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        currentWeeklyPlan = parsed;
-                        renderWeeklyPlanList(currentWeeklyPlan);
-                        return;
-                    }
-                }
-            } catch (err) {
-                console.warn('Gagal memuat kalender:', err);
-            }
-            generateWeeklyPlan();
-        }
-
-        function handleProductImageUpload(event, idx) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    products[idx].img = img;
-                    renderProductInputs();
-                    renderAll();
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function handleHookImageUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    hookImageObj = img;
-                    renderAll();
-                    showToast('Foto Cover / Hook berhasil dipasang!');
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function handleBulkImageUpload(event) {
-            const files = Array.from(event.target.files || []);
-            if (!files.length) return;
-
-            // Urutkan file berdasarkan nama/nomor (misal: 01_..., 02_..., 10_...) secara natural
-            files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-
-            let loadedCount = 0;
-            files.forEach((file, i) => {
-                // Jika nama file diawali angka (contoh: 01_BRAND.jpg), taruh tepat di slot nomor tersebut
-                const numMatch = file.name.match(/^(\d+)/);
-                const targetIdx = numMatch ? Math.max(0, parseInt(numMatch[1], 10) - 1) : i;
-
-                while (targetIdx >= products.length) {
-                    products.push({ name: `PRODUK ${products.length + 1}`, price: 'Rp 0', img: null });
-                }
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        products[targetIdx].img = img;
-                        loadedCount++;
-                        if (loadedCount === files.length) {
-                            renderProductInputs();
-                            renderAll();
-                            showToast(`${loadedCount} foto berhasil diurutkan & dimasukkan!`);
-                        }
-                    };
-                    img.src = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function handleCtaImageUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target.result;
-                const img = new Image();
-                img.onload = () => {
-                    ctaImageObj = img;
-                    try {
-                        localStorage.setItem(CTA_STORAGE_KEY, dataUrl);
-                        document.getElementById('ctaSavedBadge').classList.remove('hidden');
-                        document.getElementById('btnRemoveCta').classList.remove('hidden');
-                        showToast('Template CTA disimpan otomatis di browser!');
-                    } catch (err) {
-                        showToast('CTA dimuat (ukuran terlalu besar untuk auto-save).');
-                    }
-                    renderAll();
-                };
-                img.src = dataUrl;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function removeSavedCta() {
-            ctaImageObj = null;
-            localStorage.removeItem(CTA_STORAGE_KEY);
-            document.getElementById('ctaImageUpload').value = '';
-            document.getElementById('ctaSavedBadge').classList.add('hidden');
-            document.getElementById('btnRemoveCta').classList.add('hidden');
-            renderAll();
-            showToast('Template CTA tersimpan dihapus.');
-        }
-
-        function loadSavedCtaFromStorage() {
-            try {
-                const saved = localStorage.getItem(CTA_STORAGE_KEY);
-                if (!saved) return;
-                const img = new Image();
-                img.onload = () => {
-                    ctaImageObj = img;
-                    document.getElementById('ctaSavedBadge').classList.remove('hidden');
-                    document.getElementById('btnRemoveCta').classList.remove('hidden');
-                    renderAll();
-                };
-                img.src = saved;
-            } catch (err) {
-                console.warn('Gagal memuat CTA dari localStorage:', err);
             }
         }
 
@@ -699,88 +590,6 @@ TAMBAHIN BUMBU</textarea>
                 `;
                 container.appendChild(row);
             });
-        }
-
-        function swapProductImages(i, j) {
-            const temp = products[i].img;
-            products[i].img = products[j].img;
-            products[j].img = temp;
-            swapSelectedIdx = null;
-            renderProductInputs();
-            renderAll();
-            showToast(`Foto produk ${i + 1} & ${j + 1} berhasil ditukar!`);
-        }
-
-        // Hapus / ratakan background foto produk menjadi putih bersih (#FFFFFF)
-        function removeWhiteBg(idx) {
-            const img = products[idx]?.img;
-            if (!img) return;
-            try {
-                const c = document.createElement('canvas');
-                const w = img.naturalWidth || img.width;
-                const h = img.naturalHeight || img.height;
-                c.width = w;
-                c.height = h;
-                const ctx = c.getContext('2d');
-                ctx.drawImage(img, 0, 0, w, h);
-
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const d = imgData.data;
-
-                // Ambil sampel warna dari 4 pojok gambar sebagai warna background acuan
-                const sampleIdx = [
-                    0,
-                    (w - 1) * 4,
-                    ((h - 1) * w) * 4,
-                    ((h - 1) * w + (w - 1)) * 4
-                ];
-                let bgR = 0, bgG = 0, bgB = 0;
-                sampleIdx.forEach(p => { bgR += d[p]; bgG += d[p + 1]; bgB += d[p + 2]; });
-                bgR /= 4; bgG /= 4; bgB /= 4;
-
-                const tolerance = 52;
-                const visited = new Uint8Array(w * h);
-                const stack = [0, w - 1, (h - 1) * w, (h - 1) * w + (w - 1)];
-
-                const isSimilarToBg = (pos) => {
-                    const p = pos * 4;
-                    const dist = Math.hypot(d[p] - bgR, d[p + 1] - bgG, d[p + 2] - bgB);
-                    return dist <= tolerance;
-                };
-
-                // Flood-fill dari 4 pojok supaya bagian dalam produk (misal kaos putih) tidak ikut terhapus
-                while (stack.length > 0) {
-                    const pos = stack.pop();
-                    if (pos < 0 || pos >= w * h || visited[pos]) continue;
-                    visited[pos] = 1;
-                    if (!isSimilarToBg(pos)) continue;
-
-                    const p = pos * 4;
-                    d[p] = 255;
-                    d[p + 1] = 255;
-                    d[p + 2] = 255;
-                    d[p + 3] = 255;
-
-                    const x = pos % w;
-                    if (x > 0) stack.push(pos - 1);
-                    if (x < w - 1) stack.push(pos + 1);
-                    if (pos >= w) stack.push(pos - w);
-                    if (pos < (h - 1) * w) stack.push(pos + w);
-                }
-
-                ctx.putImageData(imgData, 0, 0);
-                const newImg = new Image();
-                newImg.onload = () => {
-                    products[idx].img = newImg;
-                    renderProductInputs();
-                    renderAll();
-                    showToast(`Background produk #${idx + 1} diratakan jadi putih!`);
-                };
-                newImg.src = c.toDataURL('image/png');
-            } catch (err) {
-                console.error(err);
-                showToast('Gagal memproses background gambar.');
-            }
         }
 
         function handleSwapClick(idx) {
@@ -942,23 +751,47 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
                 renderAll();
                 showToast('Hook viral & Caption berhasil di-generate!');
             } catch (err) {
-                const shortTopic = topic.toUpperCase().split(' ').slice(0, 2).join(' ');
+                const shortTopic = topic.toUpperCase().split(' ').slice(0, 3).join(' ');
                 const fallbackByAngle = {
                     problem: [
                         `OUTFIT LOE POLOS?\nTAMBAHIN ${shortTopic}\nAUTO NAIK LEVEL`,
-                        `BINGUNG PILIH\n${shortTopic} YANG PAS?\nCEK REKOMENDASI INI`
+                        `BINGUNG PILIH\n${shortTopic} YANG PAS?\nCEK REKOMENDASI INI`,
+                        `SERING SALAH UKURAN\nPAS BELI ${shortTopic}?\nPILIH YANG INI AJA`,
+                        `TAMPILAN ITU-ITU AJA?\nGANTI KE ${shortTopic}\nBIAR MAKIN FRESH`,
+                        `CAPEK CARI ${shortTopic}\nYANG BENERAN NYAMAN?\nINI DAFTARNYA`,
+                        `BIAR GAK SALAH GAYA\nPAKE ${shortTopic}\nYANG SATU INI`,
+                        `SUSAH MIX & MATCH?\n${shortTopic} INI\nCOCOK KE SEMUA WARNA`,
+                        `BOSAN YANG BIASA?\nUPGRADE ${shortTopic}\nBIAR KELIATAN RAPI`
                     ],
                     fomo: [
                         `STOP ASAL BELI!\nINI ${shortTopic}\nYANG BENERAN WORTH IT`,
-                        `NYESEL BARU TAU\n${shortTopic} SECAKEP INI\nTERNYATA MURAH`
+                        `NYESEL BARU TAU\n${shortTopic} SECAKEP INI\nTERNYATA MURAH`,
+                        `JANGAN SAMPE KEHABISAN\n${shortTopic} LAGI HYPE\nDI KALANGAN PRIA`,
+                        `GAK NYANGKA BANGET\n${shortTopic} INI\nSECEPET ITU SOLDOUT`,
+                        `BANYAK YANG CARI!\n${shortTopic} TERBAIK\nTAHUN 2026`,
+                        `SERIUS GAK NYIMPEN?\n${shortTopic} INI\nAUTO JADI FAVORIT`,
+                        `BIKIN TEMEN NANYA\nBELI ${shortTopic}\nDI TOKO MANA`,
+                        `WAJIB CHECKOUT!\n${shortTopic} INI\nSUSAH RESTOCK`
                     ],
                     budget: [
                         `KELIATAN MAHAL\nPADAHAL ${shortTopic}\nHARGA PELAJAR`,
-                        `GAK NYANGKA!\n${shortTopic} ESTETIK\nDI BAWAH 50RB`
+                        `GAK NYANGKA!\n${shortTopic} ESTETIK\nRAMAH DI KANTONG`,
+                        `BAHAN TEBAL & RAPI\n${shortTopic} INI\nMURAH PARAH`,
+                        `BUAT YANG HEMAT\n${shortTopic} KEREN\nTANPA BIKIN BOKK`,
+                        `KUALITAS MALL\nHARGA ${shortTopic}\nDI BAWAH 100RB`,
+                        `GAJIAN AUTO AMAN\nPILIHAN ${shortTopic}\nPALING WORTH IT`,
+                        `MODAL TIPIS TAPI\n${shortTopic} INI\nKELIATAN MEWAH`,
+                        `RATING TINGGI\n${shortTopic} MURMER\nGAK MURAHAN`
                     ],
                     listicle: [
                         `TOP REKOMENDASI\n${shortTopic}\nWAJIB PUNYA 2026`,
-                        `SAVE DULU AJA!\nKOLEKSI ${shortTopic}\nBIAR GAK BINGUNG`
+                        `SAVE DULU AJA!\nKOLEKSI ${shortTopic}\nBIAR GAK BINGUNG`,
+                        `10 PILIHAN TERBAIK\n${shortTopic}\nBUAT SEHARI-HARI`,
+                        `CATET BRANDNYA!\n${shortTopic} KEREN\nYANG RAPI & AWET`,
+                        `PILIHAN KURASI\n${shortTopic}\nESTETIK & SIMPEL`,
+                        `GESER SAMPAI AKHIR\n${shortTopic} PALING\nBANYAK DICARI`,
+                        `SPIL BRAND LOKAL\n${shortTopic} YANG\nKUALITASNYA JUARA`,
+                        `REKOMENDASI JUJUR\n${shortTopic}\nYANG BIKIN CAKEP`
                     ]
                 };
                 const pool = fallbackByAngle[angle] || [
@@ -967,207 +800,326 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
                     ...fallbackByAngle.budget,
                     ...fallbackByAngle.listicle
                 ];
-                document.getElementById('hookText').value = pool[Math.floor(Math.random() * pool.length)];
+                // Hindari mengulang hook yang persis sama dengan yang sedang tampil
+                const currentHook = document.getElementById('hookText').value.trim();
+                const filteredPool = pool.filter(h => h.trim() !== currentHook);
+                const chosenPool = filteredPool.length > 0 ? filteredPool : pool;
+                document.getElementById('hookText').value = chosenPool[Math.floor(Math.random() * chosenPool.length)];
                 document.getElementById('captionOutput').value = `Biar outfit makin maksimal dan gak gitu-gitu aja, ini rekomendasi ${topic} yang wajib banget loe cek! 🔥\n\nSave dulu biar gak hilang, kalau mau langsung check out klik link di bio lalu ketik: ${linkNo}\n\n#shopeeaffiliate #rekomendasioutfit #racunshopee #fashionpria #ootdcowok`;
                 renderAll();
-                showToast('Hook viral dibuat (mode template cepat)!');
+                showToast('Hook baru berhasil dibuat!');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = origText;
             }
         }
 
-        // Helper Canvas: Rounded Rect
-        function roundRect(ctx, x, y, w, h, r) {
-            ctx.beginPath();
-            ctx.moveTo(x + r, y);
-            ctx.lineTo(x + w - r, y);
-            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-            ctx.lineTo(x + w, y + h - r);
-            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-            ctx.lineTo(x + r, y + h);
-            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-            ctx.lineTo(x, y + r);
-            ctx.quadraticCurveTo(x, y, x + r, y);
-            ctx.closePath();
-        }
-
-        // Helper Canvas: Draw Image Cover (Mendukung Posisi X/Y & Zoom)
-        function drawImageCover(ctx, img, x, y, w, h, posXPercent = 50, posYPercent = 50, zoom = 1) {
-            const imgRatio = img.width / img.height;
-            const boxRatio = w / h;
-            let sw, sh;
-            if (imgRatio > boxRatio) {
-                sh = img.height / zoom;
-                sw = sh * boxRatio;
+        function updateCtaBadge() {
+            const badge = document.getElementById('ctaSavedBadge');
+            const btnRemove = document.getElementById('btnRemoveCta');
+            if (!badge || !btnRemove) return;
+            if (ctaImageObj) {
+                badge.textContent = '✓ Custom Aktif';
+                btnRemove.classList.remove('hidden');
             } else {
-                sw = img.width / zoom;
-                sh = sw / boxRatio;
+                badge.textContent = '✓ Template Aktif';
+                btnRemove.classList.add('hidden');
             }
-            const maxSX = Math.max(0, img.width - sw);
-            const maxSY = Math.max(0, img.height - sh);
-            const sx = maxSX * (posXPercent / 100);
-            const sy = maxSY * (posYPercent / 100);
-            ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
         }
 
-        // Helper Canvas: Draw Image Contain
-        function drawImageContain(ctx, img, x, y, w, h, pad = 20) {
-            const maxW = w - pad * 2;
-            const maxH = h - pad * 2;
-            const ratio = Math.min(maxW / img.width, maxH / img.height);
-            const dw = img.width * ratio;
-            const dh = img.height * ratio;
-            const dx = x + (w - dw) / 2;
-            const dy = y + (h - dh) / 2;
-            ctx.drawImage(img, dx, dy, dw, dh);
-        }
-
-        // Helper Canvas: Gambar Nama Brand otomatis 1-2 baris agar tidak keluar batas
-        function drawBrandTitle(ctx, text, centerX, centerY, maxWidth, baseFontSize, lineHeight) {
-            const cleanText = (text || '').toUpperCase().trim();
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-
-            ctx.font = `700 ${baseFontSize}px "Oswald", sans-serif`;
-            if (ctx.measureText(cleanText).width <= maxWidth) {
-                ctx.fillText(cleanText, centerX, centerY);
-                return;
-            }
-
-            // Pecah jadi 2 baris berdasarkan spasi kata
-            const words = cleanText.split(/\s+/).filter(Boolean);
-            let lines = [];
-            if (words.length >= 2) {
-                let line1 = '';
-                let line2 = '';
-                for (let i = 0; i < words.length; i++) {
-                    const testLine = line1 ? `${line1} ${words[i]}` : words[i];
-                    if (ctx.measureText(testLine).width <= maxWidth || !line1) {
-                        line1 = testLine;
-                    } else {
-                        line2 = words.slice(i).join(' ');
-                        break;
-                    }
+        function loadSavedCtaFromStorage() {
+            try {
+                const dataUrl = localStorage.getItem(CTA_STORAGE_KEY);
+                if (!dataUrl) {
+                    updateCtaBadge();
+                    return;
                 }
-                lines = line2 ? [line1, line2] : [line1];
-            } else {
-                // 1 kata sangat panjang: potong tengah menjadi 2 baris
-                const mid = Math.ceil(cleanText.length / 2);
-                lines = [cleanText.slice(0, mid), cleanText.slice(mid)];
+                const img = new Image();
+                img.onload = () => {
+                    ctaImageObj = img;
+                    updateCtaBadge();
+                    renderAll();
+                };
+                img.src = dataUrl;
+            } catch (err) {
+                console.warn('Gagal memuat CTA tersimpan:', err);
+                updateCtaBadge();
             }
+        }
 
-            // Perkecil font otomatis jika baris masih terlalu lebar
-            let fontSize = Math.round(baseFontSize * 0.78);
-            ctx.font = `700 ${fontSize}px "Oswald", sans-serif`;
-            while (fontSize > 28 && lines.some(l => ctx.measureText(l).width > maxWidth)) {
-                fontSize -= 2;
-                ctx.font = `700 ${fontSize}px "Oswald", sans-serif`;
-            }
+        function handleCtaImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                const img = new Image();
+                img.onload = () => {
+                    ctaImageObj = img;
+                    try {
+                        localStorage.setItem(CTA_STORAGE_KEY, dataUrl);
+                    } catch (err) {
+                        console.warn('Ukuran gambar CTA terlalu besar untuk disimpan di localStorage:', err);
+                    }
+                    updateCtaBadge();
+                    renderAll();
+                    showToast('Gambar CTA custom berhasil dipasang!');
+                };
+                img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+        }
 
-            const lh = Math.round(lineHeight * 0.85);
-            const startY = centerY - ((lines.length - 1) * lh) / 2;
-            lines.forEach((l, i) => {
-                ctx.fillText(l, centerX, startY + i * lh);
+        function removeSavedCta() {
+            ctaImageObj = null;
+            localStorage.removeItem(CTA_STORAGE_KEY);
+            const input = document.getElementById('ctaImageUpload');
+            if (input) input.value = '';
+            updateCtaBadge();
+            renderAll();
+            showToast('Kembali menggunakan template CTA otomatis!');
+        }
+
+        function handleHookImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    hookImageObj = img;
+                    renderAll();
+                    showToast('Foto cover Slide 1 berhasil dimuat!');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleProductImageUpload(event, idx) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    products[idx].img = img;
+                    renderProductInputs();
+                    renderAll();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleBulkImageUpload(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+            files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+            let loaded = 0;
+            files.forEach((file, i) => {
+                const match = file.name.match(/^(\d+)/);
+                const targetIdx = match ? Math.max(0, parseInt(match[1], 10) - 1) : i;
+                while (products.length <= targetIdx) {
+                    products.push({ name: `PRODUK ${products.length + 1}`, price: 'Rp 0', img: null });
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        products[targetIdx].img = img;
+                        loaded++;
+                        if (loaded === files.length) {
+                            renderProductInputs();
+                            renderAll();
+                            showToast(`${loaded} foto berhasil di-upload & disinkronkan!`);
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
             });
         }
 
-        // Helper Footer Neo-Brutalism
-        function drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, isLast = false) {
-            const checkerH = 54;
-            const checkerCols = 14;
-            const tileW = CANVAS_W / checkerCols;
-            const tileH = checkerH / 2;
-
-            for (let r = 0; r < 2; r++) {
-                for (let c = 0; c < checkerCols; c++) {
-                    ctx.fillStyle = (r + c) % 2 === 0 ? themeColor : '#FFFFFF';
-                    ctx.fillRect(c * tileW, CANVAS_H - checkerH + r * tileH, tileW + 1, tileH + 1);
-                }
-            }
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.moveTo(0, CANVAS_H - checkerH);
-            ctx.lineTo(CANVAS_W, CANVAS_H - checkerH);
-            ctx.stroke();
-
-            const barY = CANVAS_H - checkerH - 64;
-            const pillH = 44;
-
-            // Badge Handle Kiri
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, 44, barY + 5, 190, pillH, 12);
-            ctx.fill();
-            ctx.fillStyle = '#FFFFFF';
-            roundRect(ctx, 40, barY, 190, pillH, 12);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 3.5;
-            roundRect(ctx, 40, barY, 190, pillH, 12);
-            ctx.stroke();
-            ctx.fillStyle = '#111111';
-            ctx.font = '700 22px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(`@${brandText}`, 135, barY + pillH / 2 + 1);
-
-            // Badge Nomor Slide
-            const numX = 248;
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, numX + 4, barY + 5, 118, pillH, 12);
-            ctx.fill();
-            ctx.fillStyle = '#A3E635';
-            roundRect(ctx, numX, barY, 118, pillH, 12);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 3.5;
-            roundRect(ctx, numX, barY, 118, pillH, 12);
-            ctx.stroke();
-            ctx.fillStyle = '#111111';
-            ctx.font = '800 22px "Inter", sans-serif';
-            ctx.fillText(`${String(currentSlide).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`, numX + 59, barY + pillH / 2 + 1);
-
-            // Progress Dots Tengah
-            const dotGap = 10;
-            const activeW = 36;
-            const inactiveW = 24;
-            const dotH = 14;
-            const totalDotsW = (totalSlides - 1) * (inactiveW + dotGap) + activeW;
-            let dotX = (CANVAS_W - totalDotsW) / 2 + 30;
-            for (let i = 1; i <= totalSlides; i++) {
-                const isActive = i === currentSlide;
-                const w = isActive ? activeW : inactiveW;
-                ctx.fillStyle = isActive || i < currentSlide ? themeColor : '#FFFFFF';
-                roundRect(ctx, dotX, barY + (pillH - dotH) / 2, w, dotH, 7);
-                ctx.fill();
-                ctx.strokeStyle = '#111111';
-                ctx.lineWidth = 2.5;
-                roundRect(ctx, dotX, barY + (pillH - dotH) / 2, w, dotH, 7);
-                ctx.stroke();
-                dotX += w + dotGap;
-            }
-
-            // Tombol Kanan
-            const btnW = 136;
-            const btnX = CANVAS_W - 40 - btnW;
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, btnX + 4, barY + 5, btnW, pillH, 12);
-            ctx.fill();
-            ctx.fillStyle = themeColor;
-            roundRect(ctx, btnX, barY, btnW, pillH, 12);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 3.5;
-            roundRect(ctx, btnX, barY, btnW, pillH, 12);
-            ctx.stroke();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 21px "Inter", sans-serif';
-            ctx.fillText(isLast ? 'Cek Bio →' : 'Geser →', btnX + btnW / 2, barY + pillH / 2 + 1);
+        function swapProductImages(idxA, idxB) {
+            const temp = products[idxA].img;
+            products[idxA].img = products[idxB].img;
+            products[idxB].img = temp;
+            swapSelectedIdx = null;
+            renderProductInputs();
+            renderAll();
+            showToast(`Foto #${idxA + 1} dan #${idxB + 1} berhasil ditukar!`);
         }
 
-        // Slide 1: Hook
-        function drawHookSlide(canvas, themeColor, brandText, currentSlide, totalSlides) {
+        function removeWhiteBg(idx) {
+            const img = products[idx]?.img;
+            if (!img) return;
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const imgData = ctx.getImageData(0, 0, c.width, c.height);
+            const d = imgData.data;
+            const w = c.width;
+            const h = c.height;
+
+            const corners = [
+                0,
+                (w - 1) * 4,
+                ((h - 1) * w) * 4,
+                ((h - 1) * w + (w - 1)) * 4
+            ];
+            let br = 0, bg = 0, bb = 0;
+            corners.forEach(ci => {
+                br += d[ci];
+                bg += d[ci + 1];
+                bb += d[ci + 2];
+            });
+            br /= 4; bg /= 4; bb /= 4;
+
+            const tol = 38;
+            const visited = new Uint8Array(w * h);
+            const stack = [];
+            for (let x = 0; x < w; x++) { stack.push(x, 0, x, h - 1); }
+            for (let y = 0; y < h; y++) { stack.push(0, y, w - 1, y); }
+
+            while (stack.length > 0) {
+                const y = stack.pop();
+                const x = stack.pop();
+                const p = y * w + x;
+                if (visited[p]) continue;
+                visited[p] = 1;
+                const i = p * 4;
+                const diff = Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg) + Math.abs(d[i + 2] - bb);
+                if (diff <= tol * 3) {
+                    d[i] = 255;
+                    d[i + 1] = 255;
+                    d[i + 2] = 255;
+                    d[i + 3] = 255;
+                    if (x > 0) stack.push(x - 1, y);
+                    if (x < w - 1) stack.push(x + 1, y);
+                    if (y > 0) stack.push(x, y - 1);
+                    if (y < h - 1) stack.push(x, y + 1);
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            const newImg = new Image();
+            newImg.onload = () => {
+                products[idx].img = newImg;
+                renderProductInputs();
+                renderAll();
+                showToast(`Background produk #${idx + 1} berhasil diratakan jadi putih!`);
+            };
+            newImg.src = c.toDataURL('image/png');
+        }
+
+        function generateWeeklyPlan() {
+            const shuffled = [...CONTENT_IDEA_BANK].sort(() => Math.random() - 0.5);
+            currentWeeklyPlan = shuffled.slice(0, 21);
+            try {
+                localStorage.setItem(WEEKLY_PLAN_STORAGE_KEY, JSON.stringify(currentWeeklyPlan));
+            } catch (err) {
+                console.warn('Gagal menyimpan kalender:', err);
+            }
+            renderWeeklyPlanList(currentWeeklyPlan);
+            showToast('21 ide konten baru berhasil diacak & dikunci!');
+        }
+
+        function loadWeeklyPlan() {
+            try {
+                const raw = localStorage.getItem(WEEKLY_PLAN_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        currentWeeklyPlan = parsed;
+                        renderWeeklyPlanList(currentWeeklyPlan);
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Gagal memuat kalender:', err);
+            }
+            generateWeeklyPlan();
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function drawBrandTitle(ctx, text, cx, cy, maxWidth, baseSize, maxLines = 2) {
+            const clean = String(text || 'BRAND').trim().toUpperCase();
+            let fontSize = baseSize;
+            ctx.font = `900 ${fontSize}px 'Oswald', 'Plus Jakarta Sans', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const words = clean.split(/\s+/);
+            let lines = [clean];
+
+            if (ctx.measureText(clean).width > maxWidth && words.length > 1) {
+                let bestSplit = 1;
+                let bestDiff = Infinity;
+                for (let i = 1; i < words.length; i++) {
+                    const l1 = words.slice(0, i).join(' ');
+                    const l2 = words.slice(i).join(' ');
+                    const diff = Math.abs(ctx.measureText(l1).width - ctx.measureText(l2).width);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        bestSplit = i;
+                    }
+                }
+                lines = [
+                    words.slice(0, bestSplit).join(' '),
+                    words.slice(bestSplit).join(' ')
+                ].slice(0, maxLines);
+            }
+
+            while (fontSize > 18) {
+                ctx.font = `900 ${fontSize}px 'Oswald', 'Plus Jakarta Sans', sans-serif`;
+                const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
+                if (widest <= maxWidth) break;
+                fontSize -= 2;
+            }
+
+            const lineHeight = fontSize * 1.12;
+            const startY = cy - ((lines.length - 1) * lineHeight) / 2;
+            lines.forEach((line, i) => {
+                ctx.fillText(line, cx, startY + i * lineHeight);
+            });
+        }
+
+        function drawCoverImage(ctx, img, x, y, w, h, posX = 50, posY = 50, zoom = 1) {
+            if (!img) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x, y, w, h);
+            ctx.clip();
+
+            const imgRatio = img.width / img.height;
+            const boxRatio = w / h;
+            let drawW, drawH;
+            if (imgRatio > boxRatio) {
+                drawH = h * zoom;
+                drawW = drawH * imgRatio;
+            } else {
+                drawW = w * zoom;
+                drawH = drawW / imgRatio;
+            }
+            const dx = x + (w - drawW) * (posX / 100);
+            const dy = y + (h - drawH) * (posY / 100);
+            ctx.drawImage(img, dx, dy, drawW, drawH);
+            ctx.restore();
+        }
+
+        function drawHookSlide(canvas, accent, brand, linkNo) {
             const ctx = canvas.getContext('2d');
             canvas.width = CANVAS_W;
             canvas.height = CANVAS_H;
@@ -1175,581 +1127,430 @@ Buatkan 1 hook (pisahkan baris dengan \\n) dan 1 caption singkat yang memancing 
             ctx.fillStyle = '#FAF5EE';
             ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-            // Badge kiri atas
-            ctx.save();
-            ctx.translate(48, 52);
-            ctx.rotate(-0.04);
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, 5, 6, 250, 56, 28);
+            // Outer frame
+            ctx.fillStyle = '#000000';
+            roundRect(ctx, 48, 48, CANVAS_W - 84, CANVAS_H - 84, 36);
             ctx.fill();
-            ctx.fillStyle = '#A3E635';
-            roundRect(ctx, 0, 0, 250, 56, 28);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 4;
-            roundRect(ctx, 0, 0, 250, 56, 28);
-            ctx.stroke();
-            ctx.fillStyle = '#111111';
-            ctx.font = '800 24px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('✦ REKOMENDASI', 125, 29);
-            ctx.restore();
 
-            // Bingkai Foto Cover
-            const imgX = 56, imgY = 140, imgW = CANVAS_W - 112, imgH = 610;
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, imgX + 10, imgY + 12, imgW, imgH, 24);
-            ctx.fill();
             ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 6;
+            roundRect(ctx, 36, 36, CANVAS_W - 84, CANVAS_H - 84, 36);
+            ctx.fill();
+            ctx.stroke();
+
+            // Cover image area
+            const imgX = 68, imgY = 68, imgW = CANVAS_W - 148, imgH = 620;
+            ctx.fillStyle = '#F1F5F9';
             roundRect(ctx, imgX, imgY, imgW, imgH, 24);
             ctx.fill();
 
             if (hookImageObj) {
-                const posX = parseFloat(document.getElementById('hookPosX')?.value ?? 50);
-                const posY = parseFloat(document.getElementById('hookPosY')?.value ?? 50);
-                const zoom = parseFloat(document.getElementById('hookZoom')?.value ?? 1);
-                const zoomLbl = document.getElementById('hookZoomVal');
-                if (zoomLbl) zoomLbl.textContent = zoom.toFixed(1);
-
+                const posX = parseFloat(document.getElementById('hookPosX')?.value || '50');
+                const posY = parseFloat(document.getElementById('hookPosY')?.value || '50');
+                const zoom = parseFloat(document.getElementById('hookZoom')?.value || '1');
+                const zoomEl = document.getElementById('hookZoomVal');
+                if (zoomEl) zoomEl.textContent = zoom.toFixed(1);
                 ctx.save();
                 roundRect(ctx, imgX, imgY, imgW, imgH, 24);
                 ctx.clip();
-                drawImageCover(ctx, hookImageObj, imgX, imgY, imgW, imgH, posX, posY, zoom);
+                drawCoverImage(ctx, hookImageObj, imgX, imgY, imgW, imgH, posX, posY, zoom);
                 ctx.restore();
             } else {
-                ctx.fillStyle = '#94a3b8';
-                ctx.font = '700 30px "Inter", sans-serif';
+                ctx.fillStyle = '#94A3B8';
+                ctx.font = '700 32px Inter, sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Upload Foto Cover / Model di Panel Kiri', CANVAS_W / 2, imgY + imgH / 2);
+                ctx.textBaseline = 'middle';
+                ctx.fillText('UPLOAD FOTO COVER (OPSIONAL)', imgX + imgW / 2, imgY + imgH / 2);
             }
 
-            ctx.strokeStyle = '#111111';
+            ctx.strokeStyle = '#000000';
             ctx.lineWidth = 5;
             roundRect(ctx, imgX, imgY, imgW, imgH, 24);
             ctx.stroke();
 
-            // Kotak Teks Hook di bawah foto cover
-            const hookLines = (document.getElementById('hookText').value || 'REKOMENDASI\nTERBAIK').split('\n').map(l => l.trim()).filter(Boolean);
-            const boxX = 56, boxY = 790, boxW = CANVAS_W - 112, boxH = 230;
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, boxX + 8, boxY + 10, boxW, boxH, 24);
+            // Hook text badge
+            const hookRaw = (document.getElementById('hookText')?.value || 'REKOMENDASI\nPRODUK KEREN').toUpperCase();
+            const lines = hookRaw.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 4);
+
+            const boxX = 68, boxY = 724, boxW = CANVAS_W - 148, boxH = 300;
+            ctx.fillStyle = '#000000';
+            roundRect(ctx, boxX + 8, boxY + 8, boxW, boxH, 24);
             ctx.fill();
-            ctx.fillStyle = themeColor;
+
+            ctx.fillStyle = accent;
             roundRect(ctx, boxX, boxY, boxW, boxH, 24);
             ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 5;
-            roundRect(ctx, boxX, boxY, boxW, boxH, 24);
             ctx.stroke();
 
             ctx.fillStyle = '#FFFFFF';
+            let fs = lines.length >= 3 ? 62 : 74;
+            ctx.font = `700 ${fs}px 'Oswald', sans-serif`;
+            while (fs > 30 && Math.max(...lines.map(l => ctx.measureText(l).width)) > boxW - 60) {
+                fs -= 2;
+                ctx.font = `700 ${fs}px 'Oswald', sans-serif`;
+            }
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            const lineH = hookLines.length >= 3 ? 62 : 76;
-            ctx.font = `900 ${hookLines.length >= 3 ? 52 : 62}px "Plus Jakarta Sans", "Inter", sans-serif`;
-            const startY = boxY + boxH / 2 - ((hookLines.length - 1) * lineH) / 2;
-            hookLines.forEach((line, i) => {
-                ctx.fillText(line.toUpperCase(), CANVAS_W / 2, startY + i * lineH);
-            });
+            const lh = fs * 1.15;
+            const sy = boxY + boxH / 2 - ((lines.length - 1) * lh) / 2;
+            lines.forEach((line, i) => ctx.fillText(line, boxX + boxW / 2, sy + i * lh));
 
-            drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, false);
+            // Footer
+            ctx.fillStyle = '#000000';
+            ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`@${brand}`, 76, 1090);
+
+            ctx.textAlign = 'right';
+            ctx.fillText(`LINK NO. ${linkNo} →`, CANVAS_W - 88, 1090);
         }
 
-        // Slide Terakhir: CTA (Template Neo-Brutalism Berdasarkan Desain Referensi)
-        function drawCtaSlide(canvas, themeColor, brandText, currentSlide, totalSlides) {
+        function drawProductSlide(canvas, slice, accent, brand, linkNo) {
             const ctx = canvas.getContext('2d');
             canvas.width = CANVAS_W;
             canvas.height = CANVAS_H;
-            const linkNo = document.getElementById('globalLinkNo').value || '1074';
 
             ctx.fillStyle = '#FAF5EE';
             ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
+            const isTwo = slice.length >= 2;
+            const cardW = CANVAS_W - 96;
+            const cardH = isTwo ? 500 : 980;
+            const startY = isTwo ? 56 : 80;
+            const gap = 36;
+
+            slice.forEach((prod, i) => {
+                const x = 48;
+                const y = startY + i * (cardH + gap);
+
+                // Neo-brutalism shadow
+                ctx.fillStyle = '#000000';
+                roundRect(ctx, x + 8, y + 8, cardW, cardH, 28);
+                ctx.fill();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 5;
+                roundRect(ctx, x, y, cardW, cardH, 28);
+                ctx.fill();
+                ctx.stroke();
+
+                if (isTwo) {
+                    const leftW = 420;
+                    ctx.fillStyle = accent;
+                    roundRect(ctx, x, y, leftW, cardH, 28);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#FFFFFF';
+                    drawBrandTitle(ctx, prod.name, x + leftW / 2, y + 170, leftW - 48, 56, 2);
+
+                    // Price pill
+                    ctx.fillStyle = '#000000';
+                    roundRect(ctx, x + 48, y + 265, leftW - 96, 68, 16);
+                    ctx.fill();
+                    ctx.fillStyle = '#A3E635';
+                    ctx.font = '800 32px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(prod.price || 'Rp 0', x + leftW / 2, y + 299);
+
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = '700 24px Inter, sans-serif';
+                    ctx.fillText(`LINK NO. ${linkNo}`, x + leftW / 2, y + 390);
+                    ctx.font = '700 20px Inter, sans-serif';
+                    ctx.fillText(`@${brand}`, x + leftW / 2, y + 435);
+
+                    const imgX = x + leftW + 24, imgY = y + 24, imgW = cardW - leftW - 48, imgH = cardH - 48;
+                    if (prod.img) {
+                        ctx.save();
+                        roundRect(ctx, imgX, imgY, imgW, imgH, 18);
+                        ctx.clip();
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(imgX, imgY, imgW, imgH);
+                        const scale = Math.min(imgW / prod.img.width, imgH / prod.img.height);
+                        const dw = prod.img.width * scale;
+                        const dh = prod.img.height * scale;
+                        ctx.drawImage(prod.img, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+                        ctx.restore();
+                    } else {
+                        ctx.fillStyle = '#F1F5F9';
+                        roundRect(ctx, imgX, imgY, imgW, imgH, 18);
+                        ctx.fill();
+                        ctx.fillStyle = '#94A3B8';
+                        ctx.font = '700 24px Inter, sans-serif';
+                        ctx.fillText('NO IMAGE', imgX + imgW / 2, imgY + imgH / 2);
+                    }
+                } else {
+                    const imgH = 660;
+                    const imgX = x + 32, imgY = y + 32, imgW = cardW - 64;
+                    if (prod.img) {
+                        ctx.save();
+                        roundRect(ctx, imgX, imgY, imgW, imgH, 20);
+                        ctx.clip();
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(imgX, imgY, imgW, imgH);
+                        const scale = Math.min(imgW / prod.img.width, imgH / prod.img.height);
+                        const dw = prod.img.width * scale;
+                        const dh = prod.img.height * scale;
+                        ctx.drawImage(prod.img, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+                        ctx.restore();
+                    } else {
+                        ctx.fillStyle = '#F1F5F9';
+                        roundRect(ctx, imgX, imgY, imgW, imgH, 20);
+                        ctx.fill();
+                        ctx.fillStyle = '#94A3B8';
+                        ctx.font = '700 32px Inter, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('NO IMAGE', imgX + imgW / 2, imgY + imgH / 2);
+                    }
+
+                    ctx.fillStyle = accent;
+                    roundRect(ctx, x + 32, y + imgH + 56, cardW - 64, 200, 20);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#FFFFFF';
+                    drawBrandTitle(ctx, prod.name, x + cardW / 2, y + imgH + 120, cardW - 120, 62, 2);
+                    ctx.fillStyle = '#A3E635';
+                    ctx.font = '800 38px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${prod.price || 'Rp 0'}  •  LINK NO. ${linkNo}`, x + cardW / 2, y + imgH + 205);
+                }
+            });
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '700 24px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`@${brand}  •  LINK NO. ${linkNo}`, CANVAS_W / 2, CANVAS_H - 38);
+        }
+
+        function drawCtaSlide(canvas, accent, brand, linkNo) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = CANVAS_W;
+            canvas.height = CANVAS_H;
+
             if (ctaImageObj) {
-                drawImageCover(ctx, ctaImageObj, 0, 0, CANVAS_W, CANVAS_H);
+                drawCoverImage(ctx, ctaImageObj, 0, 0, CANVAS_W, CANVAS_H, 50, 50, 1);
                 return;
             }
 
-            // Judul Besar "Cara pemesanan"
-            ctx.fillStyle = themeColor;
-            ctx.font = '900 108px "Plus Jakarta Sans", "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('Cara pemesanan', CANVAS_W / 2, 118);
-
-            // Grid Atas (2 Kartu): 1. lihat nomor produk | 2. klik link di bio
-            const topY = 210, cardH = 440, gap = 28, padX = 48;
-            const leftW = 410, rightW = CANVAS_W - padX * 2 - gap - leftW;
-
-            // --- Kartu 1: Lihat Nomor Produk ---
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, padX + 8, topY + 10, leftW, cardH, 24);
-            ctx.fill();
-            ctx.fillStyle = themeColor;
-            roundRect(ctx, padX, topY, leftW, cardH, 24);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 4.5;
-            roundRect(ctx, padX, topY, leftW, cardH, 24);
-            ctx.stroke();
-
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 30px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('1. lihat nomor produk', padX + leftW / 2, topY + 46);
-
-            // Mockup isi Kartu 1 (Kartu produk mini)
-            const m1X = padX + 24, m1Y = topY + 82, m1W = leftW - 48, m1H = cardH - 106;
-            ctx.fillStyle = '#FFFFFF';
-            roundRect(ctx, m1X, m1Y, m1W, m1H, 16);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 3;
-            roundRect(ctx, m1X, m1Y, m1W, m1H, 16);
-            ctx.stroke();
-
-            // Contoh 2 mini card produk di dalam mockup
-            for (let r = 0; r < 2; r++) {
-                const ry = m1Y + 16 + r * 158;
-                ctx.fillStyle = '#111111';
-                roundRect(ctx, m1X + 14, ry + 3, 155, 140, 12);
-                ctx.fill();
-                ctx.fillStyle = themeColor;
-                roundRect(ctx, m1X + 12, ry, 155, 140, 12);
-                ctx.fill();
-                ctx.strokeStyle = '#111111';
-                ctx.lineWidth = 2.5;
-                roundRect(ctx, m1X + 12, ry, 155, 140, 12);
-                ctx.stroke();
-
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = '700 22px "Oswald", sans-serif';
-                ctx.fillText(r === 0 ? 'PRODUK 01' : 'PRODUK 02', m1X + 89, ry + 42);
-                ctx.fillStyle = '#A3E635';
-                roundRect(ctx, m1X + 34, ry + 64, 110, 26, 8);
-                ctx.fill();
-                ctx.fillStyle = '#111111';
-                ctx.font = '800 14px "Inter", sans-serif';
-                ctx.fillText('Rp 39.000', m1X + 89, ry + 78);
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = '800 16px "Inter", sans-serif';
-                ctx.fillText(`LINK NO. ${linkNo}`, m1X + 89, ry + 114);
-
-                // Placeholder gambar mini
-                ctx.fillStyle = '#F1F5F9';
-                roundRect(ctx, m1X + 180, ry, 168, 140, 12);
-                ctx.fill();
-                ctx.strokeStyle = '#CBD5E1';
-                ctx.lineWidth = 2;
-                roundRect(ctx, m1X + 180, ry, 168, 140, 12);
-                ctx.stroke();
-                ctx.fillStyle = '#94A3B8';
-                ctx.font = '700 16px "Inter", sans-serif';
-                ctx.fillText('FOTO', m1X + 264, ry + 72);
-            }
-
-            // Lingkaran merah sorot nomor link di mockup
-            ctx.strokeStyle = '#EF4444';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.ellipse(m1X + 89, m1Y + 174 + 114, 68, 22, 0, 0, Math.PI * 2);
-            ctx.stroke();
-
-            // --- Kartu 2: Klik Link di Bio ---
-            const c2X = padX + leftW + gap;
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, c2X + 8, topY + 10, rightW, cardH, 24);
-            ctx.fill();
-            ctx.fillStyle = themeColor;
-            roundRect(ctx, c2X, topY, rightW, cardH, 24);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 4.5;
-            roundRect(ctx, c2X, topY, rightW, cardH, 24);
-            ctx.stroke();
-
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 30px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('2. klik link di bio', c2X + rightW / 2, topY + 46);
-
-            // Mockup Profil TikTok
-            const m2X = c2X + 24, m2Y = topY + 82, m2W = rightW - 48, m2H = cardH - 106;
-            ctx.fillStyle = '#FFFFFF';
-            roundRect(ctx, m2X, m2Y, m2W, m2H, 16);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 3;
-            roundRect(ctx, m2X, m2Y, m2W, m2H, 16);
-            ctx.stroke();
-
-            // Avatar bulat
-            ctx.fillStyle = '#0F172A';
-            ctx.beginPath();
-            ctx.arc(m2X + 68, m2Y + 74, 42, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 18px "Inter", sans-serif';
-            ctx.fillText(brandText.slice(0, 6), m2X + 68, m2Y + 75);
-
-            // Nama profil
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#111111';
-            ctx.font = '800 28px "Inter", sans-serif';
-            ctx.fillText(brandText, m2X + 128, m2Y + 62);
-            ctx.fillStyle = '#64748B';
-            ctx.font = '600 20px "Inter", sans-serif';
-            ctx.fillText(`@${brandText}`, m2X + 128, m2Y + 94);
-
-            // Stats baris
-            ctx.fillStyle = '#111111';
-            ctx.font = '800 22px "Inter", sans-serif';
-            ctx.fillText('249', m2X + 32, m2Y + 150);
-            ctx.fillText('5.9K', m2X + 148, m2Y + 150);
-            ctx.fillText('249K', m2X + 264, m2Y + 150);
-            ctx.fillStyle = '#64748B';
-            ctx.font = '500 16px "Inter", sans-serif';
-            ctx.fillText('Mengikuti', m2X + 32, m2Y + 174);
-            ctx.fillText('Pengikut', m2X + 148, m2Y + 174);
-            ctx.fillText('Suka', m2X + 264, m2Y + 174);
-
-            // Bio & Link
-            ctx.fillStyle = '#111111';
-            ctx.font = '700 19px "Inter", sans-serif';
-            ctx.fillText('"REKOMENDASI outfit & fashion"', m2X + 32, m2Y + 218);
-            ctx.font = '600 18px "Inter", sans-serif';
-            ctx.fillText('⬇ Link toko oren di sini ⬇', m2X + 32, m2Y + 248);
-
-            // Highlight Link Koleksiku
-            ctx.fillStyle = '#A3E635';
-            roundRect(ctx, m2X + 26, m2Y + 268, m2W - 52, 42, 10);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 2.5;
-            roundRect(ctx, m2X + 26, m2Y + 268, m2W - 52, 42, 10);
-            ctx.stroke();
-            ctx.fillStyle = '#111111';
-            ctx.font = '800 19px "Inter", sans-serif';
-            ctx.fillText(`🔗 mycollection.shop/${brandText}`, m2X + 42, m2Y + 290);
-
-            // --- Kartu 3 (Bawah Lebar): Ketik No Produk ---
-            const c3Y = topY + cardH + 34, c3H = 220, c3W = CANVAS_W - padX * 2;
-            ctx.fillStyle = '#111111';
-            roundRect(ctx, padX + 8, c3Y + 10, c3W, c3H, 24);
-            ctx.fill();
-            ctx.fillStyle = themeColor;
-            roundRect(ctx, padX, c3Y, c3W, c3H, 24);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 4.5;
-            roundRect(ctx, padX, c3Y, c3W, c3H, 24);
-            ctx.stroke();
-
-            // Mockup Search Bar kiri
-            const sbX = padX + 28, sbY = c3Y + 34, sbW = 540, sbH = 152;
-            ctx.fillStyle = '#334155';
-            roundRect(ctx, sbX, sbY, sbW, sbH, 16);
-            ctx.fill();
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 3;
-            roundRect(ctx, sbX, sbY, sbW, sbH, 16);
-            ctx.stroke();
-
-            ctx.fillStyle = '#FFFFFF';
-            roundRect(ctx, sbX + 20, sbY + 26, sbW - 40, 56, 12);
-            ctx.fill();
-            ctx.fillStyle = '#EF4444';
-            ctx.font = '900 32px "Inter", sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText(`🔍  ${linkNo}`, sbX + 40, sbY + 55);
-
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '700 20px "Inter", sans-serif';
-            ctx.fillText(`SELAMAT DATANG DI ${brandText.toUpperCase()}`, sbX + 24, sbY + 114);
-            ctx.fillStyle = '#CBD5E1';
-            ctx.font = '500 15px "Inter", sans-serif';
-            ctx.fillText('*Ketik nomor link sesuai barang yang kamu mau', sbX + 24, sbY + 136);
-
-            // Teks Kanan Kartu 3
-            ctx.fillStyle = '#FFFFFF';
-            ctx.textAlign = 'center';
-            ctx.font = '900 40px "Inter", sans-serif';
-            ctx.fillText('3. ketik no produk', sbX + sbW + (c3W - sbW - 28) / 2, c3Y + c3H / 2);
-
-            // Teks Bawah: "comment or DM for more information"
-            ctx.fillStyle = themeColor;
-            ctx.font = '800 34px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('"comment or DM for more information"', CANVAS_W / 2, c3Y + c3H + 62);
-
-            drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, true);
-        }
-
-        // Slide Produk
-        function drawProductSlide(canvas, items, themeColor, linkNo, brandText, currentSlide, totalSlides) {
-            const ctx = canvas.getContext('2d');
-            canvas.width = CANVAS_W;
-            canvas.height = CANVAS_H;
-
             ctx.fillStyle = '#FAF5EE';
             ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-            const outerPad = 42, topPad = 42, footerReserved = 140;
-            const availH = CANVAS_H - topPad - footerReserved;
-            const gap = 28, radius = 24;
+            // Title
+            ctx.fillStyle = accent;
+            ctx.font = '900 92px "Oswald", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('CARA PEMESANAN', CANVAS_W / 2, 120);
 
-            if (items.length === 2 || layoutMode === 2) {
-                const rowH = (availH - gap) / 2;
-                const leftW = Math.round((CANVAS_W - outerPad * 2 - gap) * 0.44);
-                const rightW = (CANVAS_W - outerPad * 2 - gap) - leftW;
+            // Card 1: 1. lihat nomor produk
+            const c1X = 48, c1Y = 200, c1W = 470, c1H = 520;
+            ctx.fillStyle = accent;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 5;
+            roundRect(ctx, c1X, c1Y, c1W, c1H, 28);
+            ctx.fill();
+            ctx.stroke();
 
-                items.forEach((item, i) => {
-                    const y = topPad + i * (rowH + gap);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('1. lihat nomor produk', c1X + c1W / 2, c1Y + 56);
 
-                    // Kotak Kiri
-                    ctx.fillStyle = '#111111';
-                    roundRect(ctx, outerPad + 8, y + 10, leftW, rowH, radius);
-                    ctx.fill();
-                    ctx.fillStyle = themeColor;
-                    roundRect(ctx, outerPad, y, leftW, rowH, radius);
-                    ctx.fill();
-                    ctx.strokeStyle = '#111111';
-                    ctx.lineWidth = 4.5;
-                    roundRect(ctx, outerPad, y, leftW, rowH, radius);
-                    ctx.stroke();
+            const m1X = c1X + 26, m1Y = c1Y + 100, m1W = c1W - 52, m1H = c1H - 126;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, m1X, m1Y, m1W, m1H, 18);
+            ctx.fill();
 
-                    const textCenterX = outerPad + leftW / 2;
-
-                    // Badge Harga
-                    const badgeW = 240, badgeH = 54;
-                    const badgeX = textCenterX - badgeW / 2;
-                    const badgeY = y + rowH * 0.47;
-                    ctx.fillStyle = '#111111';
-                    roundRect(ctx, badgeX + 4, badgeY + 4, badgeW, badgeH, 14);
-                    ctx.fill();
-                    ctx.fillStyle = '#A3E635';
-                    roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 14);
-                    ctx.fill();
-                    ctx.strokeStyle = '#111111';
-                    ctx.lineWidth = 3.5;
-                    roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 14);
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    drawBrandTitle(ctx, item.name, textCenterX, y + rowH * 0.27, leftW - 44, 62, 62);
-
-                    ctx.fillStyle = '#111111';
-                    ctx.font = '800 30px "Inter", sans-serif';
-                    ctx.fillText(item.price || '', textCenterX, badgeY + badgeH / 2 + 1);
-
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.font = '700 28px "Inter", sans-serif';
-                    ctx.fillText(`LINK NO. ${linkNo}`, textCenterX, y + rowH * 0.74);
-
-                    ctx.font = '700 20px "Inter", sans-serif';
-                    ctx.fillText(`@${brandText}`, textCenterX, y + rowH * 0.88);
-
-                    // Kotak Kanan (Foto)
-                    const rightX = outerPad + leftW + gap;
-                    ctx.fillStyle = '#111111';
-                    roundRect(ctx, rightX + 8, y + 10, rightW, rowH, radius);
-                    ctx.fill();
-                    ctx.fillStyle = '#FFFFFF';
-                    roundRect(ctx, rightX, y, rightW, rowH, radius);
-                    ctx.fill();
-
-                    if (item.img) {
-                        ctx.save();
-                        roundRect(ctx, rightX, y, rightW, rowH, radius);
-                        ctx.clip();
-                        drawImageContain(ctx, item.img, rightX, y, rightW, rowH, 24);
-                        ctx.restore();
-                    } else {
-                        ctx.fillStyle = '#94a3b8';
-                        ctx.font = '700 24px "Inter", sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.fillText('Foto Produk', rightX + rightW / 2, y + rowH / 2);
-                    }
-
-                    ctx.strokeStyle = '#111111';
-                    ctx.lineWidth = 4.5;
-                    roundRect(ctx, rightX, y, rightW, rowH, radius);
-                    ctx.stroke();
-                });
-            } else {
-                const item = items[0];
-                const topH = Math.round(availH * 0.62);
-                const botH = availH - topH - gap;
-
-                ctx.fillStyle = '#111111';
-                roundRect(ctx, outerPad + 8, topPad + 10, CANVAS_W - outerPad * 2, topH, radius);
+            const rowH = (m1H - 24) / 2;
+            for (let r = 0; r < 2; r++) {
+                const ry = m1Y + 8 + r * (rowH + 8);
+                ctx.fillStyle = '#1E293B';
+                roundRect(ctx, m1X + 10, ry, m1W / 2 - 14, rowH, 12);
                 ctx.fill();
+
                 ctx.fillStyle = '#FFFFFF';
-                roundRect(ctx, outerPad, topPad, CANVAS_W - outerPad * 2, topH, radius);
+                ctx.font = '800 20px "Oswald", sans-serif';
+                ctx.textAlign = 'center';
+                const pName = products[r]?.name || (r === 0 ? 'PRODUK 1' : 'PRODUK 2');
+                const pPrice = products[r]?.price || 'Rp 99.000';
+                ctx.fillText(pName.slice(0, 11), m1X + 10 + (m1W / 2 - 14) / 2, ry + 56);
+                ctx.fillStyle = '#A3E635';
+                ctx.font = '700 18px Inter, sans-serif';
+                ctx.fillText(pPrice, m1X + 10 + (m1W / 2 - 14) / 2, ry + 90);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '700 16px Inter, sans-serif';
+                ctx.fillText(`LINK NO. ${linkNo}`, m1X + 10 + (m1W / 2 - 14) / 2, ry + 132);
+
+                const imgBoxX = m1X + m1W / 2 + 4;
+                const imgBoxW = m1W / 2 - 14;
+                ctx.fillStyle = '#F8FAFC';
+                roundRect(ctx, imgBoxX, ry, imgBoxW, rowH, 12);
                 ctx.fill();
 
-                if (item.img) {
+                const prodImg = products[r]?.img;
+                if (prodImg) {
                     ctx.save();
-                    roundRect(ctx, outerPad, topPad, CANVAS_W - outerPad * 2, topH, radius);
+                    roundRect(ctx, imgBoxX, ry, imgBoxW, rowH, 12);
                     ctx.clip();
-                    drawImageContain(ctx, item.img, outerPad, topPad, CANVAS_W - outerPad * 2, topH, 32);
+                    const sc = Math.min(imgBoxW / prodImg.width, rowH / prodImg.height);
+                    const dw = prodImg.width * sc;
+                    const dh = prodImg.height * sc;
+                    ctx.drawImage(prodImg, imgBoxX + (imgBoxW - dw) / 2, ry + (rowH - dh) / 2, dw, dh);
                     ctx.restore();
                 } else {
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.font = '700 28px "Inter", sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('Foto Produk', CANVAS_W / 2, topPad + topH / 2);
+                    // Simple illustration placeholder (t-shirt / sneaker)
+                    ctx.fillStyle = '#CBD5E1';
+                    ctx.font = '700 64px sans-serif';
+                    ctx.fillText(r === 0 ? '👕' : '👟', imgBoxX + imgBoxW / 2, ry + rowH / 2 + 4);
                 }
-
-                ctx.strokeStyle = '#111111';
-                ctx.lineWidth = 5;
-                roundRect(ctx, outerPad, topPad, CANVAS_W - outerPad * 2, topH, radius);
-                ctx.stroke();
-
-                const botY = topPad + topH + gap;
-                ctx.fillStyle = '#111111';
-                roundRect(ctx, outerPad + 8, botY + 10, CANVAS_W - outerPad * 2, botH, radius);
-                ctx.fill();
-                ctx.fillStyle = themeColor;
-                roundRect(ctx, outerPad, botY, CANVAS_W - outerPad * 2, botH, radius);
-                ctx.fill();
-                ctx.strokeStyle = '#111111';
-                ctx.lineWidth = 5;
-                roundRect(ctx, outerPad, botY, CANVAS_W - outerPad * 2, botH, radius);
-                ctx.stroke();
-
-                ctx.fillStyle = '#FFFFFF';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                drawBrandTitle(ctx, item.name, CANVAS_W / 2, botY + botH * 0.24, CANVAS_W - outerPad * 2 - 80, 84, 82);
-
-                const badgeW = 320, badgeH = 64;
-                const badgeX = CANVAS_W / 2 - badgeW / 2;
-                const badgeY = botY + botH * 0.44;
-                ctx.fillStyle = '#111111';
-                roundRect(ctx, badgeX + 4, badgeY + 4, badgeW, badgeH, 16);
-                ctx.fill();
-                ctx.fillStyle = '#A3E635';
-                roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
-                ctx.fill();
-                ctx.strokeStyle = '#111111';
-                ctx.lineWidth = 4;
-                roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
-                ctx.stroke();
-                ctx.fillStyle = '#111111';
-                ctx.font = '800 36px "Inter", sans-serif';
-                ctx.fillText(item.price || '', CANVAS_W / 2, badgeY + badgeH / 2 + 1);
-
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = '700 34px "Inter", sans-serif';
-                ctx.fillText(`LINK NO. ${linkNo}`, CANVAS_W / 2, botY + botH * 0.77);
-
-                ctx.font = '700 22px "Inter", sans-serif';
-                ctx.fillText(`@${brandText}`, CANVAS_W / 2, botY + botH * 0.90);
             }
 
-            drawNeoFooter(ctx, themeColor, brandText, currentSlide, totalSlides, false);
+            // Card 2: 2. klik link di bio
+            const c2X = 562, c2Y = 200, c2W = 470, c2H = 520;
+            ctx.fillStyle = accent;
+            roundRect(ctx, c2X, c2Y, c2W, c2H, 28);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('2. klik link di bio', c2X + c2W / 2, c2Y + 56);
+
+            const m2X = c2X + 26, m2Y = c2Y + 100, m2W = c2W - 52, m2H = c2H - 126;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, m2X, m2Y, m2W, m2H, 18);
+            ctx.fill();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '800 30px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`@${brand}`, m2X + 28, m2Y + 90);
+            ctx.fillStyle = '#64748B';
+            ctx.font = '600 22px Inter, sans-serif';
+            ctx.fillText('REKOMENDASI anything', m2X + 28, m2Y + 140);
+            ctx.fillStyle = '#2563EB';
+            ctx.font = '700 21px Inter, sans-serif';
+            ctx.fillText(`mycollection.shop/${brand}`, m2X + 28, m2Y + 230);
+
+            // Card 3: 3. ketik no produk
+            const c3X = 48, c3Y = 760, c3W = CANVAS_W - 96, c3H = 220;
+            ctx.fillStyle = accent;
+            roundRect(ctx, c3X, c3Y, c3W, c3H, 28);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 42px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`3. ketik no produk: ${linkNo}`, c3X + c3W / 2, c3Y + c3H / 2);
+
+            // Footer CTA
+            ctx.fillStyle = accent;
+            ctx.font = '800 36px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('"comment or DM for more information"', CANVAS_W / 2, 1060);
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '900 30px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(`@${brand}`, CANVAS_W / 2, 1130);
         }
 
-        // Render Semua Slide ke Preview Grid
         function renderAll() {
-            saveAppState();
-            const themeColor = document.getElementById('themeColor').value;
-            document.getElementById('themeColorHex').textContent = themeColor.toUpperCase();
-            const linkNo = document.getElementById('globalLinkNo').value || '1074';
-            const brandText = document.getElementById('brandText').value || 'man.ageee';
-
             const grid = document.getElementById('previewGrid');
+            if (!grid) return;
+
+            const accent = document.getElementById('themeColor')?.value || '#3B82F6';
+            const hexEl = document.getElementById('themeColorHex');
+            if (hexEl) hexEl.textContent = accent.toUpperCase();
+            const brand = (document.getElementById('brandText')?.value || 'man.ageee').trim();
+            const linkNo = (document.getElementById('globalLinkNo')?.value || '1074').trim();
+
             grid.innerHTML = '';
+            const slideCanvases = [];
 
-            const productSlideCount = Math.ceil(products.length / layoutMode);
-            const totalSlides = 1 + productSlideCount + 1;
-            let slideNumber = 1;
+            // Slide 1: Hook
+            const hookCanvas = document.createElement('canvas');
+            hookCanvas.className = 'preview-canvas cursor-pointer';
+            drawHookSlide(hookCanvas, accent, brand, linkNo);
+            slideCanvases.push({ name: '01_hook.png', canvas: hookCanvas, label: 'Slide 1 — Hook' });
 
-            const appendSlideCard = (title, drawFn) => {
-                const currentNum = slideNumber;
-                const wrapper = document.createElement('div');
-                wrapper.className = 'space-y-1.5';
-
-                const labelRow = document.createElement('div');
-                labelRow.className = 'flex items-center justify-between px-1';
-                labelRow.innerHTML = `
-                    <span class="text-xs font-bold text-slate-600">${title}</span>
-                    <button type="button" class="text-[11px] font-semibold text-[#3B82F6] hover:underline cursor-pointer">Simpan PNG</button>
-                `;
-
-                const canvas = document.createElement('canvas');
-                canvas.className = 'preview-canvas cursor-pointer';
-                canvas.dataset.filename = `slide_${String(currentNum).padStart(2, '0')}.png`;
-                drawFn(canvas, currentNum, totalSlides);
-
-                const dlAction = () => {
-                    canvas.toBlob((blob) => {
-                        saveAs(blob, canvas.dataset.filename);
-                    });
-                };
-                labelRow.querySelector('button').onclick = dlAction;
-                canvas.onclick = dlAction;
-
-                wrapper.appendChild(labelRow);
-                wrapper.appendChild(canvas);
-                grid.appendChild(wrapper);
-                slideNumber++;
-            };
-
-            appendSlideCard(`Slide 1 • Hook / Cover`, (c, cur, tot) => drawHookSlide(c, themeColor, brandText, cur, tot));
-
-            const chunkSize = layoutMode;
-            for (let i = 0; i < products.length; i += chunkSize) {
-                const chunk = products.slice(i, i + chunkSize);
-                const label = `Slide ${slideNumber} • Produk ${i + 1}${chunk.length > 1 ? '-' + (i + chunk.length) : ''}`;
-                appendSlideCard(label, (c, cur, tot) => drawProductSlide(c, chunk, themeColor, linkNo, brandText, cur, tot));
+            // Product Slides
+            for (let i = 0; i < products.length; i += layoutMode) {
+                const slice = products.slice(i, i + layoutMode);
+                const c = document.createElement('canvas');
+                c.className = 'preview-canvas cursor-pointer';
+                drawProductSlide(c, slice, accent, brand, linkNo);
+                const idxStr = String(slideCanvases.length + 1).padStart(2, '0');
+                slideCanvases.push({
+                    name: `${idxStr}_produk.png`,
+                    canvas: c,
+                    label: `Slide ${slideCanvases.length + 1} — Produk`
+                });
             }
 
-            appendSlideCard(`Slide ${slideNumber} • CTA / Cara Pemesanan`, (c, cur, tot) => drawCtaSlide(c, themeColor, brandText, cur, tot));
+            // Last Slide: CTA
+            const ctaCanvas = document.createElement('canvas');
+            ctaCanvas.className = 'preview-canvas cursor-pointer';
+            drawCtaSlide(ctaCanvas, accent, brand, linkNo);
+            const ctaIdxStr = String(slideCanvases.length + 1).padStart(2, '0');
+            slideCanvases.push({
+                name: `${ctaIdxStr}_cta.png`,
+                canvas: ctaCanvas,
+                label: `Slide ${slideCanvases.length + 1} — CTA`
+            });
 
-            document.getElementById('totalSlidesText').textContent = totalSlides;
+            window._renderedSlides = slideCanvases;
+            const totalEl = document.getElementById('totalSlidesText');
+            if (totalEl) totalEl.textContent = slideCanvases.length;
+
+            slideCanvases.forEach((s) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'space-y-1.5';
+                const lbl = document.createElement('div');
+                lbl.className = 'text-xs font-bold text-slate-600 flex items-center justify-between px-1';
+                lbl.innerHTML = `<span>${s.label}</span><span class="text-[10px] text-[#3B82F6]">Klik untuk PNG</span>`;
+                s.canvas.title = `Download ${s.name}`;
+                s.canvas.onclick = () => {
+                    const link = document.createElement('a');
+                    link.download = s.name;
+                    link.href = s.canvas.toDataURL('image/png');
+                    link.click();
+                };
+                wrap.appendChild(lbl);
+                wrap.appendChild(s.canvas);
+                grid.appendChild(wrap);
+            });
+
+            saveAppState();
         }
 
-        // Download Semua Slide sebagai 1 File ZIP
         async function downloadAllZip() {
+            const slides = window._renderedSlides || [];
+            if (!slides.length) return;
             const btn = document.getElementById('btnDownloadZip');
-            const origText = btn.innerHTML;
+            const orig = btn.innerHTML;
             btn.disabled = true;
-            btn.textContent = 'Menyiapkan ZIP...';
-
+            btn.innerHTML = '⏳ Menyiapkan ZIP...';
             try {
                 const zip = new JSZip();
-                const canvases = document.querySelectorAll('#previewGrid canvas');
-                const linkNo = document.getElementById('globalLinkNo').value || '1074';
-
-                for (const canvas of canvases) {
-                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-                    zip.file(canvas.dataset.filename, blob);
+                for (const s of slides) {
+                    const dataUrl = s.canvas.toDataURL('image/png');
+                    const base64 = dataUrl.split(',')[1];
+                    zip.file(s.name, base64, { base64: true });
                 }
-
-                const content = await zip.generateAsync({ type: 'blob' });
-                saveAs(content, `carousel_link_${linkNo}.zip`);
-
-                // Auto-increment Nomor Link untuk postingan berikutnya
-                const linkInput = document.getElementById('globalLinkNo');
-                const parsedNum = parseInt(linkNo, 10);
-                if (!isNaN(parsedNum)) {
-                    linkInput.value = String(parsedNum + 1);
-                    renderAll();
-                    showToast(`ZIP selesai! Nomor link otomatis naik ke ${parsedNum + 1}`);
-                } else {
-                    showToast('Semua slide berhasil di-download (.ZIP)!');
-                }
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const linkNo = (document.getElementById('globalLinkNo')?.value || '1074').trim();
+                saveAs(blob, `shopee_carousel_${linkNo}.zip`);
+                showToast('ZIP berhasil di-download!');
             } catch (err) {
                 console.error(err);
-                showToast('Gagal membuat ZIP.');
+                showToast('Gagal membuat file ZIP.');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = origText;
+                btn.innerHTML = orig;
             }
         }
 
